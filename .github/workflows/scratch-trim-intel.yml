@@ -1,0 +1,24 @@
+name: Scratch trim Intel follow-up
+on:
+  push:
+    branches: [nwparker/scratch-trim-review]
+    paths: [config/scripts/trim-review/intel.sh]
+permissions:
+  contents: read
+jobs:
+  copies:
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install-node-dependencies
+        with:
+          native-runtime: node
+      - name: Compare
+        shell: bash
+        run: |
+          git fetch --depth=1 origin 2017aa53d8e16f2bb0d232d0fec29d2e5f40974d 8c3c95e0c25b82c4bed2ff11be5d10dd2a3ea084
+          pnpm run build:packages
+          bash config/scripts/trim-review/intel.sh

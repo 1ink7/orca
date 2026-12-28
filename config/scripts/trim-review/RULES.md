@@ -28,3 +28,14 @@ orcad lacked its staged SQLite library, so it exited 1 and its times mean nothin
 Round 2 therefore runs every variant from a fresh `cp`, stages orcad fully on macOS, and uses 101 rounds.
 A gain needs at least 67 of 101 rounds lower. All limits above are unchanged. `fix` now also has the
 re-recorded `orca-runtime-aot.order` and `orcad-aot.order`.
+
+# Intel Mac follow-up (committed before its first run)
+
+Round 1 on macos-15-intel had `pr`/`fix` up to twice as slow, but also gave two nearly identical daemon
+binaries a 40% difference, so single files cannot settle it. `intel.py` makes 5 full (not cloned) copies
+of each binary, half the variants also re-signed ad hoc as a release build would be, and runs 25
+interleaved rounds. Per variant it takes the median of each copy, then the median of those 5.
+
+- SLOWER: that value exceeds base by more than 3% and 1 ms, and at least 4 of 5 copies exceed every base copy.
+- UNSETTLED: it exceeds the limit but the copies overlap. NOT SLOWER: within the limit.
+- Instructions retired (`/usr/bin/time -l`) are reported beside the time as the tie-breaker for a cause.

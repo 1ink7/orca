@@ -2,6 +2,7 @@ name: Scratch trim review
 on:
   push:
     branches: [nwparker/scratch-trim-review]
+    paths: [config/scripts/trim-review/ci.sh]
 permissions:
   contents: read
 jobs:
