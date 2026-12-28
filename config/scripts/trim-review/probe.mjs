@@ -1,4 +1,3 @@
-/* oxlint-disable */
 import * as cp from 'node:child_process'
 import * as crypto from 'node:crypto'
 import * as fs from 'node:fs'
@@ -23,12 +22,12 @@ const T = [
   ['num.toLocaleString', () => (1234567).toLocaleString()],
   ['localeCompare', () => 'a'.localeCompare('b')],
   ['localeCompare ident', () => ['b', 'a', 'é'].sort((x, y) => x.localeCompare(y)).join()],
-  ['normalize', () => `${'é'.normalize('NFD').length  } ${  'e\u0301'.normalize('NFC').length}`],
+  ['normalize', () => `${'é'.normalize('NFD').length} ${'e\u0301'.normalize('NFC').length}`],
   ['toLocaleLowerCase', () => 'İA'.toLocaleLowerCase()],
   ['toLocaleUpperCase tr', () => 'i'.toLocaleUpperCase('tr')],
-  ['regex \\p', () => `${/\p{Emoji_Presentation}/u.test('😀')  } ${  /\p{Script=Han}/v.test('漢')}`],
+  ['regex \\p', () => `${/\p{Emoji_Presentation}/u.test('😀')} ${/\p{Script=Han}/v.test('漢')}`],
   ['regex iu', () => /ſ/iu.test('S')],
-  ['regex dynamic', () => new RegExp(`a${  String(1)}`, 'g').test('a1')],
+  ['regex dynamic', () => new RegExp(`a${String(1)}`, 'g').test('a1')],
   ['Intl.DateTimeFormat', () => Intl.DateTimeFormat().resolvedOptions().timeZone],
   ['Intl.Collator', () => new Intl.Collator('en', { numeric: true }).compare('a2', 'a10')],
   ['Intl.NumberFormat', () => new Intl.NumberFormat('de').format(1234.5)],
@@ -58,6 +57,7 @@ const T = [
   ['stringWidth', () => util.stripVTControlCharacters('\x1b[31ma')],
   ['error stack', () => (new Error('q').stack ?? '').split('\n').length > 1],
   ['new Function', () => new Function('return 1')()],
+  // oxlint-disable-next-line no-eval -- the probe checks that eval is blocked
   ['eval', () => (0, eval)('1+1')],
   ['node:vm', () => req('node:vm').runInNewContext('1+1')],
   ['WebAssembly', () => WebAssembly.validate(new Uint8Array([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0]))],
@@ -102,7 +102,9 @@ const T = [
     'fs.glob',
     async () => {
       const o = []
-      for await (const f of fsp.glob('/etc/host*')) {o.push(f)}
+      for await (const f of fsp.glob('/etc/host*')) {
+        o.push(f)
+      }
       return o.length > 0
     }
   ],
@@ -119,11 +121,11 @@ const T = [
   [
     'fs.cpSync',
     () => {
-      const d = fs.mkdtempSync(`${os.tmpdir()  }/p-`)
-      fs.writeFileSync(`${d  }/a`, '1')
-      fs.cpSync(d, `${d  }2`, { recursive: true })
+      const d = fs.mkdtempSync(`${os.tmpdir()}/p-`)
+      fs.writeFileSync(`${d}/a`, '1')
+      fs.cpSync(d, `${d}2`, { recursive: true })
       fs.rmSync(d, { recursive: true })
-      fs.rmSync(`${d  }2`, { recursive: true })
+      fs.rmSync(`${d}2`, { recursive: true })
       return 1
     }
   ],
@@ -135,7 +137,7 @@ const T = [
   [
     'v8.writeHeapSnapshot',
     () => {
-      const f = v8.writeHeapSnapshot(`${os.tmpdir()  }/x.heapsnapshot`)
+      const f = v8.writeHeapSnapshot(`${os.tmpdir()}/x.heapsnapshot`)
       fs.unlinkSync(f)
       return 1
     }
@@ -203,7 +205,7 @@ const T = [
     'unix sock',
     () =>
       new Promise((r, j) => {
-        const p = `${os.tmpdir()  }/ps${  process.pid}`
+        const p = `${os.tmpdir()}/ps${process.pid}`
         const s = net
           .createServer((c) => c.end('x'))
           .listen(p, () =>
@@ -355,7 +357,7 @@ const T = [
   [
     'import json from disk',
     async () => {
-      const f = `${os.tmpdir()  }/pj${  process.pid  }.json`
+      const f = `${os.tmpdir()}/pj${process.pid}.json`
       fs.writeFileSync(f, '{"a":1}')
       try {
         return JSON.stringify(req(f))
@@ -394,8 +396,12 @@ const run = async (n, f) => {
   }
 }
 if (one === '--list') {
-  for (const [n] of T) {fs.writeSync(1, n + '\n')}
+  for (const [n] of T) {
+    fs.writeSync(1, `${n}\n`)
+  }
   process.exit(0)
 }
 const hit = T.find(([n]) => n === one)
-if (hit) {run(...hit).then(() => process.exit(0))}
+if (hit) {
+  run(...hit).then(() => process.exit(0))
+}

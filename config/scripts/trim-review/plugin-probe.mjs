@@ -1,4 +1,3 @@
-/* oxlint-disable */
 import path from 'node:path'
 const t = (n, f) => {
   try {
