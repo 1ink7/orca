@@ -1,0 +1,36 @@
+name: Scratch trim review
+on:
+  push:
+    branches: [nwparker/scratch-trim-review]
+permissions:
+  contents: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-2025, windows-11-arm, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install-node-dependencies
+        with:
+          native-runtime: node
+      - name: Fetch the compared commits
+        shell: bash
+        run: git fetch --depth=1 origin 2017aa53d8e16f2bb0d232d0fec29d2e5f40974d 8c3c95e0c25b82c4bed2ff11be5d10dd2a3ea084
+      - name: Build, probe and compare
+        shell: bash
+        run: |
+          pnpm run build:packages
+          bash config/scripts/trim-review/ci.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tr-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/tr/bench.json
+            ${{ runner.temp }}/tr/*/*.log
