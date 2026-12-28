@@ -36,7 +36,7 @@ async function bootDesktopBunAotRuntime(): Promise<void> {
   if (process.argv[2] === PROVIDER_SUPERVISOR_ENTRY) {
     const { superviseProvider } =
       await import('../../../src/main/provider-process/provider-supervisor-entry')
-    await superviseProvider()
+    superviseProvider()
     return
   }
   if (process.argv[2] === ORCA_INTERNAL_CHILD_FLAG) {

@@ -1,4 +1,4 @@
-import { open } from 'node:fs/promises'
+import { closeSync, openSync, writeSync } from 'node:fs'
 import { Socket } from 'node:net'
 import type { Readable } from 'node:stream'
 import { spawnProcess } from '@orca/process-host'
@@ -125,8 +125,10 @@ function exitWithSpawnFailure(error: unknown, thrown: boolean): void {
       : 'UNKNOWN'
   const message =
     error && typeof error === 'object' && 'message' in error ? String(error.message) : String(error)
-  const payload = `${PROVIDER_SPAWN_FAILURE_MARKER}${JSON.stringify({ thrown, code, message })}\n`
-  process.stderr.write(payload, () => process.exit(127))
+  try {
+    writeSync(2, `${PROVIDER_SPAWN_FAILURE_MARKER}${JSON.stringify({ thrown, code, message })}\n`)
+  } catch {}
+  process.exit(127)
 }
 
 function wireOwnerWatch(
@@ -134,9 +136,8 @@ function wireOwnerWatch(
   ownerGone: () => boolean,
   onOwnerGone: () => void
 ): () => void {
-  let timer: ReturnType<typeof setTimeout> | null = null
+  let timer: ReturnType<typeof setInterval> | null = null
   let ownerPipe: Socket | null = null
-  let closed = false
 
   if (ownerFd !== null) {
     try {
@@ -154,27 +155,17 @@ function wireOwnerWatch(
     }
   }
   if (!ownerPipe) {
-    let delayMs = 100
-    const poll = (): void => {
-      if (closed) {
-        return
-      }
+    timer = setInterval(() => {
       if (ownerGone()) {
         onOwnerGone()
-        return
       }
-      delayMs = Math.min(500, delayMs * 2)
-      timer = setTimeout(poll, delayMs)
-      timer.unref()
-    }
-    timer = setTimeout(poll, delayMs)
+    }, 100)
     timer.unref()
   }
 
   return () => {
-    closed = true
     if (timer) {
-      clearTimeout(timer)
+      clearInterval(timer)
       timer = null
     }
     if (ownerPipe) {
@@ -233,19 +224,12 @@ function reportProviderPgid(spawnedChild: SpawnedProvider): void {
 }
 
 /** An AOT program's `provider-supervisor -- <command> [...args]`, which `supervisedPosixLaunch` starts. */
-export async function superviseProvider(): Promise<void> {
+export function superviseProvider(): void {
   const args = process.argv.slice(4)
   process.argv = [process.execPath, ...args]
   const spec = parseSupervisorSpec(process.env.ORCA_PROVIDER_SUPERVISOR_SPEC)
-  const [providerCommand, ...providerArgs] = args
-  if (!providerCommand) {
-    process.exit(127)
-  }
-
+  const [providerCommand = '', ...providerArgs] = args
   const ownerGone = (): boolean => process.ppid !== spec.ownerPid
-  if (ownerGone()) {
-    process.exit(1)
-  }
 
   let ownerShutdownTimer: ReturnType<typeof setTimeout> | null = null
   let closeOwnerWatch: () => void = () => {}
@@ -288,6 +272,9 @@ export async function superviseProvider(): Promise<void> {
     sigtermGraceCut = true
     stopProviderGroup('SIGTERM')
   })
+  if (ownerGone()) {
+    process.exit(1)
+  }
 
   const reports = typeof process.send === 'function'
   const ownerFd =
@@ -296,12 +283,12 @@ export async function superviseProvider(): Promise<void> {
     spec.ownerDeathFd >= 3
       ? spec.ownerDeathFd
       : null
-  const shieldHandle = reports || ownerFd !== null ? await open('/dev/null', 'r') : null
+  const shield = reports || ownerFd !== null ? openSync('/dev/null', 'r') : null
   const extraStdio: ('ignore' | number)[] =
-    shieldHandle === null
+    shield === null
       ? []
       : Array.from({ length: Math.max(reports ? 1 : 0, (ownerFd ?? 2) - 2) }, (_, i) =>
-          (i + 3 === 3 && reports) || i + 3 === ownerFd ? shieldHandle.fd : 'ignore'
+          (i + 3 === 3 && reports) || i + 3 === ownerFd ? shield : 'ignore'
         )
 
   let spawnedChild: SpawnedProvider
@@ -315,12 +302,16 @@ export async function superviseProvider(): Promise<void> {
       detached: true
     })
   } catch (error) {
-    await shieldHandle?.close().catch(() => {})
     exitWithSpawnFailure(error, true)
     return
   }
   child = spawnedChild
-  await shieldHandle?.close().catch(() => {})
+  // Stay synchronous until 'error' and 'exit' have listeners; a turn of the loop here loses them.
+  if (shield !== null) {
+    try {
+      closeSync(shield)
+    } catch {}
+  }
   if (reports) {
     reportProviderPgid(spawnedChild)
   }
