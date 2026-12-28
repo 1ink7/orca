@@ -18,3 +18,13 @@ For `pr` and `fix`, each against `base`, per OS, program and command:
 - A command that exits with another code than base is a FAIL.
 
 No reruns to turn a FAIL into a pass. A rerun is allowed only for a broken job, and is reported.
+
+# Round 2 (committed before its first run)
+
+Round 1 stands as reported, including its FAILs. It had two flaws: `ctl` was written by `cp` while the
+others were written by the bundler, which on Linux changed start time and memory by itself; and on macOS
+orcad lacked its staged SQLite library, so it exited 1 and its times mean nothing.
+
+Round 2 therefore runs every variant from a fresh `cp`, stages orcad fully on macOS, and uses 101 rounds.
+A gain needs at least 67 of 101 rounds lower. All limits above are unchanged. `fix` now also has the
+re-recorded `orca-runtime-aot.order` and `orcad-aot.order`.

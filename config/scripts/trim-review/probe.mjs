@@ -397,7 +397,7 @@ const run = async (n, f) => {
 }
 if (one === '--list') {
   for (const [n] of T) {
-    fs.writeSync(1, `${n}\n`)
+    fs.writeSync(1, `${String(n)}\n`)
   }
   process.exit(0)
 }

@@ -4,7 +4,7 @@ ROOT, OUT = sys.argv[1:3]
 WIN = os.name == 'nt'
 X = '.exe' if WIN else ''
 V = ['base', 'ctl', 'pr', 'fix']
-N, WARM = 31, 3
+N, WARM = 101, 3
 DAEMON = ['--orca-internal-child', 'daemon-entry']
 CMDS = [
     ('daemon', 'orca-daemon-runtime', 'load-check', DAEMON, {'ORCA_DAEMON_ENTRY_LOAD_CHECK': '1'}),
@@ -64,8 +64,8 @@ for d, b, name, args, env in CMDS:
         out = {}
         for v in ('pr', 'fix'):
             lower = sum(a[k] < c[k] for a, c in zip(rows[v], rows['base']))
-            verdict = 'FAIL-EXIT' if codes[v] != codes['base'] else 'INCONCLUSIVE' if noisy else 'FAIL' if med[v] > lim else 'GAIN' if med[v] < med['base'] and lower >= 21 else 'PASS'
-            out[v] = f'{verdict} {lower}/31'
+            verdict = 'FAIL-EXIT' if codes[v] != codes['base'] else 'INCONCLUSIVE' if noisy else 'FAIL' if med[v] > lim else 'GAIN' if med[v] < med['base'] and lower >= 67 else 'PASS'
+            out[v] = f'{verdict} {lower}/101'
         scale = 1048576 if k == 2 else 1
         print(f'{d:8}{name:12}{metric:8}', {v: round(m / scale, 2) for v, m in med.items()}, out, 'exit', codes['base'], flush=True)
         res.append({'cmd': f'{d} {name}', 'metric': metric, 'med': med, 'verdict': out, 'codes': codes, 'rows': {v: [r[k] for r in rows[v]] for v in V}})
