@@ -11,10 +11,13 @@ for v in base:2017aa53d8e16f2bb0d232d0fec29d2e5f40974d pr:8c3c95e0c25b82c4bed2ff
   b $v-dm $N config/scripts/desktop-build/build-daemon-jit-runtime.mjs --out-dir "$R/$v/dm"
   b $v-cli $N config/scripts/cli-distribution/build-cli-bun-aot.mjs --out-dir "$R/$v/cli"
   b $v-no $N config/scripts/desktop-build/build-desktop-bun-aot-runtime.mjs --no-aot-order --out-dir "$R/$v/noorder"
+  b $v-dn $N config/scripts/desktop-build/build-daemon-jit-runtime.mjs --no-aot-order --out-dir "$R/$v/dn"
+  b $v-cn $N config/scripts/cli-distribution/build-cli-bun-aot.mjs --no-aot-order --out-dir "$R/$v/cn"
   [ $v = pr ] && b $v-nt $N config/scripts/desktop-build/build-desktop-bun-aot-runtime.mjs --no-trim --out-dir "$R/$v/notrim"
 done
 a=(); for v in base pr fix; do a+=("rt:$v=$R/$v/rt/orca-runtime"); done
 a+=("rt:base-noorder=$R/base/noorder/orca-runtime" "rt:pr-noorder=$R/pr/noorder/orca-runtime" "rt:pr-notrim=$R/pr/notrim/orca-runtime")
 python3 "$R/tools/intel.py" "$R/c" "${a[@]}"; rm -f "$R"/c/*
 a=(); for v in base pr fix; do a+=("daemon:$v=$R/$v/dm/orca-daemon-runtime" "cli:$v=$R/$v/cli/orca"); done
+a+=("daemon:pr-noorder=$R/pr/dn/orca-daemon-runtime" "cli:pr-noorder=$R/pr/cn/orca")
 python3 "$R/tools/intel.py" "$R/c" "${a[@]}"

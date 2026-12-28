@@ -39,3 +39,6 @@ interleaved rounds. Per variant it takes the median of each copy, then the media
 - SLOWER: that value exceeds base by more than 3% and 1 ms, and at least 4 of 5 copies exceed every base copy.
 - UNSETTLED: it exceeds the limit but the copies overlap. NOT SLOWER: within the limit.
 - Instructions retired (`/usr/bin/time -l`) are reported beside the time as the tie-breaker for a cause.
+
+The same check with the same rule also runs on macos-15 (arm64), because round 2 there showed `pr` about
+1 ms slower on most commands within wide noise. It adds builds without a startup order, to name the cause.
