@@ -1,6 +1,6 @@
 """Time every binary in a directory, plain and re-signed, from 3 full copies each."""
 import os, shutil, statistics as st, subprocess, sys, time
-SRC, OUT = sys.argv[1:3]
+SRC, OUT, KIND = sys.argv[1:4]
 names = sorted(os.listdir(SRC)); fs = {}
 for n in names:
     for signed in (0, 1):
@@ -11,10 +11,10 @@ for n in names:
             if signed: subprocess.run(['codesign', '-f', '-s', '-', f], check=True, capture_output=True)
             fs[f] = []
 order = list(fs)
-for r in range(16):
+for r in range(26):
     k = r * 53 % len(order)
     for f in order[k:] + order[:k]:
-        t = time.perf_counter(); p = subprocess.Popen([f, '--version'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
+        t = time.perf_counter(); p = subprocess.Popen([f, '--identity' if KIND == 'daemon' else '--version'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
         _, s, u = os.wait4(p.pid, 0); p.returncode = s
         if r: fs[f].append(((time.perf_counter() - t) * 1e3, u.ru_utime * 1e3, u.ru_stime * 1e3, u.ru_minflt, u.ru_majflt))
 for signed in (0, 1):
