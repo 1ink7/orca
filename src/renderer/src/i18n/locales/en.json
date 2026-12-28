@@ -37163,7 +37163,11 @@
   "pullRequestSidebar": {
     "changes": "Changes",
     "couldNotLoadChanges": "Couldn't load changed files",
+    "hiddenLines_one": "{{lines}} hidden line",
+    "hiddenLines_other": "{{lines}} hidden lines",
     "loadingChangedFiles": "Loading changed files",
-    "noChangedFiles": "No changed files"
+    "noChangedFiles": "No changed files",
+    "noTextChanges": "No text changes",
+    "renamedOnly": "Renamed with no content changes"
   }
 }
