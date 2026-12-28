@@ -37159,5 +37159,11 @@
     "showClosedIssues": "Show closed issues",
     "showClosedPullRequests": "Show merged and closed",
     "noTypedSources": "No issues or pull requests yet"
+  },
+  "pullRequestSidebar": {
+    "changes": "Changes",
+    "couldNotLoadChanges": "Couldn't load changed files",
+    "loadingChangedFiles": "Loading changed files",
+    "noChangedFiles": "No changed files"
   }
 }
