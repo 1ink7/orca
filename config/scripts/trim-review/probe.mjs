@@ -1,3 +1,4 @@
+/* oxlint-disable */
 import * as cp from 'node:child_process'
 import * as crypto from 'node:crypto'
 import * as fs from 'node:fs'
@@ -14,7 +15,7 @@ import * as ph from 'node:perf_hooks'
 import { Worker, MessageChannel } from 'node:worker_threads'
 import { createRequire } from 'node:module'
 const req = createRequire('/')
-const T: [string, () => unknown][] = [
+const T = [
   ['date.toString', () => new Date(0).toString()],
   ['date.toLocaleString', () => new Date(0).toLocaleString()],
   ['date.toLocaleTimeString', () => new Date(0).toLocaleTimeString('en-GB')],
@@ -22,12 +23,12 @@ const T: [string, () => unknown][] = [
   ['num.toLocaleString', () => (1234567).toLocaleString()],
   ['localeCompare', () => 'a'.localeCompare('b')],
   ['localeCompare ident', () => ['b', 'a', 'é'].sort((x, y) => x.localeCompare(y)).join()],
-  ['normalize', () => 'é'.normalize('NFD').length + ' ' + 'e\u0301'.normalize('NFC').length],
+  ['normalize', () => `${'é'.normalize('NFD').length  } ${  'e\u0301'.normalize('NFC').length}`],
   ['toLocaleLowerCase', () => 'İA'.toLocaleLowerCase()],
   ['toLocaleUpperCase tr', () => 'i'.toLocaleUpperCase('tr')],
-  ['regex \\p', () => /\p{Emoji_Presentation}/u.test('😀') + ' ' + /\p{Script=Han}/v.test('漢')],
+  ['regex \\p', () => `${/\p{Emoji_Presentation}/u.test('😀')  } ${  /\p{Script=Han}/v.test('漢')}`],
   ['regex iu', () => /ſ/iu.test('S')],
-  ['regex dynamic', () => new RegExp('a' + String(1), 'g').test('a1')],
+  ['regex dynamic', () => new RegExp(`a${  String(1)}`, 'g').test('a1')],
   ['Intl.DateTimeFormat', () => Intl.DateTimeFormat().resolvedOptions().timeZone],
   ['Intl.Collator', () => new Intl.Collator('en', { numeric: true }).compare('a2', 'a10')],
   ['Intl.NumberFormat', () => new Intl.NumberFormat('de').format(1234.5)],
@@ -38,7 +39,7 @@ const T: [string, () => unknown][] = [
     'Intl.Segmenter',
     () => [...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment('👨‍👩‍👧a')].length
   ],
-  ['Temporal', () => String((globalThis as any).Temporal.PlainDate.from('2020-01-01'))],
+  ['Temporal', () => String(globalThis.Temporal.PlainDate.from('2020-01-01'))],
   [
     'console.log misc',
     () =>
@@ -69,7 +70,7 @@ const T: [string, () => unknown][] = [
     }
   ],
   ['crypto hash', () => crypto.createHash('sha256').update('a').digest('hex').slice(0, 8)],
-  ['crypto hash oneshot', () => (crypto as any).hash('sha1', 'a').slice(0, 8)],
+  ['crypto hash oneshot', () => crypto.hash('sha1', 'a').slice(0, 8)],
   ['crypto randomUUID', () => crypto.randomUUID().length],
   [
     'crypto cipher',
@@ -96,20 +97,17 @@ const T: [string, () => unknown][] = [
   ['crypto.getRandomValues', () => globalThis.crypto.getRandomValues(new Uint8Array(3)).length],
   ['zlib gzip', () => zlib.gunzipSync(zlib.gzipSync('abc')).toString()],
   ['zlib brotli', () => zlib.brotliDecompressSync(zlib.brotliCompressSync('abc')).toString()],
-  [
-    'zlib zstd',
-    () => (zlib as any).zstdDecompressSync((zlib as any).zstdCompressSync('abc')).toString()
-  ],
+  ['zlib zstd', () => zlib.zstdDecompressSync(zlib.zstdCompressSync('abc')).toString()],
   [
     'fs.glob',
     async () => {
       const o = []
-      for await (const f of (fsp as any).glob('/etc/host*')) o.push(f)
+      for await (const f of fsp.glob('/etc/host*')) {o.push(f)}
       return o.length > 0
     }
   ],
-  ['fs.globSync', () => (fs as any).globSync('/etc/host*').length > 0],
-  ['path.matchesGlob', () => (path as any).matchesGlob('/a/b.ts', '/a/*.ts')],
+  ['fs.globSync', () => fs.globSync('/etc/host*').length > 0],
+  ['path.matchesGlob', () => path.matchesGlob('/a/b.ts', '/a/*.ts')],
   [
     'fs.watch',
     () => {
@@ -121,11 +119,11 @@ const T: [string, () => unknown][] = [
   [
     'fs.cpSync',
     () => {
-      const d = fs.mkdtempSync(os.tmpdir() + '/p-')
-      fs.writeFileSync(d + '/a', '1')
-      fs.cpSync(d, d + '2', { recursive: true })
+      const d = fs.mkdtempSync(`${os.tmpdir()  }/p-`)
+      fs.writeFileSync(`${d  }/a`, '1')
+      fs.cpSync(d, `${d  }2`, { recursive: true })
       fs.rmSync(d, { recursive: true })
-      fs.rmSync(d + '2', { recursive: true })
+      fs.rmSync(`${d  }2`, { recursive: true })
       return 1
     }
   ],
@@ -137,7 +135,7 @@ const T: [string, () => unknown][] = [
   [
     'v8.writeHeapSnapshot',
     () => {
-      const f = v8.writeHeapSnapshot(os.tmpdir() + '/x.heapsnapshot')
+      const f = v8.writeHeapSnapshot(`${os.tmpdir()  }/x.heapsnapshot`)
       fs.unlinkSync(f)
       return 1
     }
@@ -150,9 +148,9 @@ const T: [string, () => unknown][] = [
       const s = new Session()
       s.connect()
       return await new Promise((r) =>
-        s.post('Profiler.enable', (e: any) =>
-          s.post('Profiler.start', (e2: any) =>
-            s.post('Profiler.stop', (e3: any, p: any) =>
+        s.post('Profiler.enable', (e) =>
+          s.post('Profiler.start', (e2) =>
+            s.post('Profiler.stop', (e3, p) =>
               r(String(e?.message ?? e2?.message ?? e3?.message ?? Object.keys(p.profile)))
             )
           )
@@ -161,8 +159,8 @@ const T: [string, () => unknown][] = [
     }
   ],
   ['inspector.url', () => String(req('node:inspector').url())],
-  ['process.report', () => Object.keys((process as any).report.getReport().header).length > 3],
-  ['process.execve type', () => typeof (process as any).execve],
+  ['process.report', () => Object.keys(process.report.getReport().header).length > 3],
+  ['process.execve type', () => typeof process.execve],
   ['process.title', () => typeof process.title],
   [
     'perf eventLoopDelay',
@@ -181,8 +179,8 @@ const T: [string, () => unknown][] = [
     }
   ],
   ['spawnSync', () => cp.spawnSync('/bin/echo', ['hi']).stdout.toString().trim()],
-  ['spawn missing', () => new Promise((r) => cp.spawn('/nope').on('error', (e: any) => r(e.code)))],
-  ['exec', () => new Promise((r) => cp.exec('echo $0; exit 3', (e: any, o) => r(e.code + o)))],
+  ['spawn missing', () => new Promise((r) => cp.spawn('/nope').on('error', (e) => r(e.code)))],
+  ['exec', () => new Promise((r) => cp.exec('echo $0; exit 3', (e, o) => r(e.code + o)))],
   [
     'net echo',
     () =>
@@ -191,7 +189,7 @@ const T: [string, () => unknown][] = [
           .createServer((c) => c.end('x'))
           .listen(0, '127.0.0.1', () =>
             net
-              .connect((s.address() as any).port, '127.0.0.1')
+              .connect(s.address().port, '127.0.0.1')
               .on('data', (d) => {
                 s.close()
                 r(String(d))
@@ -205,7 +203,7 @@ const T: [string, () => unknown][] = [
     'unix sock',
     () =>
       new Promise((r, j) => {
-        const p = os.tmpdir() + '/ps' + process.pid
+        const p = `${os.tmpdir()  }/ps${  process.pid}`
         const s = net
           .createServer((c) => c.end('x'))
           .listen(p, () =>
@@ -226,12 +224,12 @@ const T: [string, () => unknown][] = [
       new Promise((r, j) => {
         const http = req('node:http')
         const s = http
-          .createServer((_: any, res: any) => res.end('h'))
+          .createServer((_, res) => res.end('h'))
           .on('error', j)
           .listen(0, '127.0.0.1', () =>
             http
-              .get({ port: s.address().port, host: '127.0.0.1' }, (res: any) =>
-                res.on('data', (d: any) => {
+              .get({ port: s.address().port, host: '127.0.0.1' }, (res) =>
+                res.on('data', (d) => {
                   s.close()
                   s.closeAllConnections?.()
                   r(String(d))
@@ -320,7 +318,7 @@ const T: [string, () => unknown][] = [
   ['util.getSystemErrorName', () => util.getSystemErrorName(-2)],
   ['util.MIMEType', () => String(new util.MIMEType('text/plain'))],
   ['util.styleText', () => util.styleText('red', 'a').length],
-  ['util.diff', () => (util as any).diff?.('a', 'b')?.length],
+  ['util.diff', () => util.diff?.('a', 'b')?.length],
   [
     'module.stripTypeScriptTypes',
     () => req('node:module').stripTypeScriptTypes('let a: number = 1')
@@ -342,25 +340,22 @@ const T: [string, () => unknown][] = [
     () =>
       os.userInfo().username.length > 0 && os.cpus().length > 0 && os.networkInterfaces() !== null
   ],
-  ['Bun.version', () => (globalThis as any).Bun.version],
-  [
-    'Bun.file json',
-    async () => (await (globalThis as any).Bun.file('/etc/hostname').text()).length > 0
-  ],
-  ['Bun.Glob', () => new (globalThis as any).Bun.Glob('*.ts').match('a.ts')],
-  ['Bun.YAML', () => JSON.stringify((globalThis as any).Bun.YAML.parse('a: 1'))],
-  ['Bun.TOML', () => JSON.stringify((globalThis as any).Bun.TOML.parse('a=1'))],
-  ['Bun.semver', () => (globalThis as any).Bun.semver.satisfies('1.0.0', '^1')],
-  ['Bun.$', async () => (await (globalThis as any).Bun.$`echo 1`.quiet()).exitCode],
-  ['Bun.password', () => (globalThis as any).Bun.password.hashSync('a').length > 5],
-  ['Bun.hash', () => typeof (globalThis as any).Bun.hash('a')],
-  ['Bun.spawnSync', () => (globalThis as any).Bun.spawnSync(['true']).exitCode],
-  ['HTMLRewriter', () => typeof new (globalThis as any).HTMLRewriter()],
-  ['URLPattern', () => typeof new (globalThis as any).URLPattern({ pathname: '/a' })],
+  ['Bun.version', () => globalThis.Bun.version],
+  ['Bun.file json', async () => (await globalThis.Bun.file('/etc/hostname').text()).length > 0],
+  ['Bun.Glob', () => new globalThis.Bun.Glob('*.ts').match('a.ts')],
+  ['Bun.YAML', () => JSON.stringify(globalThis.Bun.YAML.parse('a: 1'))],
+  ['Bun.TOML', () => JSON.stringify(globalThis.Bun.TOML.parse('a=1'))],
+  ['Bun.semver', () => globalThis.Bun.semver.satisfies('1.0.0', '^1')],
+  ['Bun.$', async () => (await globalThis.Bun.$`echo 1`.quiet()).exitCode],
+  ['Bun.password', () => globalThis.Bun.password.hashSync('a').length > 5],
+  ['Bun.hash', () => typeof globalThis.Bun.hash('a')],
+  ['Bun.spawnSync', () => globalThis.Bun.spawnSync(['true']).exitCode],
+  ['HTMLRewriter', () => typeof new globalThis.HTMLRewriter()],
+  ['URLPattern', () => typeof new globalThis.URLPattern({ pathname: '/a' })],
   [
     'import json from disk',
     async () => {
-      const f = os.tmpdir() + '/pj' + process.pid + '.json'
+      const f = `${os.tmpdir()  }/pj${  process.pid  }.json`
       fs.writeFileSync(f, '{"a":1}')
       try {
         return JSON.stringify(req(f))
@@ -387,20 +382,20 @@ const T: [string, () => unknown][] = [
   ['cpuUsage', () => process.cpuUsage().user > 0 && process.memoryUsage().rss > 0]
 ]
 const one = process.argv[2]
-const run = async (n: string, f: () => unknown) => {
+const run = async (n, f) => {
   try {
     const v = await Promise.race([
       f(),
       new Promise((_, j) => setTimeout(() => j(new Error('TIMEOUT')), 4000).unref())
     ])
     fs.writeSync(1, `${n}\tOK\t${String(v).slice(0, 90).replaceAll('\n', ' ')}\n`)
-  } catch (e: any) {
+  } catch (e) {
     fs.writeSync(1, `${n}\tTHROW\t${e?.code ?? ''} ${String(e?.message ?? e).slice(0, 70)}\n`)
   }
 }
 if (one === '--list') {
-  for (const [n] of T) fs.writeSync(1, n + '\n')
+  for (const [n] of T) {fs.writeSync(1, n + '\n')}
   process.exit(0)
 }
 const hit = T.find(([n]) => n === one)
-if (hit) run(...hit).then(() => process.exit(0))
+if (hit) {run(...hit).then(() => process.exit(0))}

@@ -1,3 +1,4 @@
+/* oxlint-disable */
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 const [bin, only, nStr] = process.argv.slice(2)
@@ -51,15 +52,15 @@ function run(
     c.stdin.on('error', () => {})
     c.on('message', (m) => (msg = m))
     c.on('disconnect', () => (disc = Math.round(performance.now() - t0)))
-    if (stdin !== undefined) c.stdin.end(stdin)
-    else if (endStdin) c.stdin.end()
+    if (stdin !== undefined) {c.stdin.end(stdin)}
+    else if (endStdin) {c.stdin.end()}
     let to = false
     const k = setTimeout(() => {
       to = true
       if (msg?.pgid)
-        try {
+        {try {
           process.kill(-msg.pgid, 'SIGKILL')
-        } catch {}
+        } catch {}}
       c.kill('SIGKILL')
     }, timeout)
     act?.(c, () => msg)
@@ -171,11 +172,11 @@ if (only && only !== 'all') {
   for (let i = 0; i < n; i++) {
     const r = await cases[only]()
     if (r.pg)
-      try {
+      {try {
         process.kill(-r.pg, 0)
         r.leak = true
         process.kill(-r.pg, 'SIGKILL')
-      } catch {}
+      } catch {}}
     const ms = r.ms
     delete r.ms
     delete r.pg
@@ -183,9 +184,9 @@ if (only && only !== 'all') {
     ;(h[k] ??= []).push(ms)
   }
   for (const [k, v] of Object.entries(h))
-    console.log(v.length, k, 'ms med', v.sort((a, b) => a - b)[v.length >> 1])
+    {console.log(v.length, k, 'ms med', v.sort((a, b) => a - b)[v.length >> 1])}
 } else
-  for (const [n, f] of Object.entries(cases)) {
+  {for (const [n, f] of Object.entries(cases)) {
     const r = await f()
     if (r.pg)
       try {
@@ -197,4 +198,4 @@ if (only && only !== 'all') {
     delete r.pg
     delete r.ms
     console.log(n.padEnd(20), JSON.stringify(r), '~' + Math.round(ms / 100) / 10 + 's')
-  }
+  }}

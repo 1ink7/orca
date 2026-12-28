@@ -1,3 +1,4 @@
+/* oxlint-disable */
 // build a probe with the PR's exact remove list for one target
 import { fileURLToPath } from 'node:url'
 const lists = await import(
@@ -31,5 +32,5 @@ const r = await Bun.build({
     trim: mode === 'base' ? true : { remove }
   }
 })
-for (const l of r.logs) if (l.level === 'error') console.error(l)
-if (!r.success) process.exit(1)
+for (const l of r.logs) {if (l.level === 'error') console.error(l)}
+if (!r.success) {process.exit(1)}

@@ -1,3 +1,4 @@
+/* oxlint-disable */
 // Per target: run each feature probe under the base and trimmed settings and print what differs.
 import { spawnSync } from 'node:child_process'
 import { join, resolve } from 'node:path'
@@ -7,7 +8,7 @@ const here = import.meta.dirname
 const x = process.platform === 'win32' ? '.exe' : ''
 const build = (src, target, mode) => {
   const f = resolve(out, `${label}-${src}-${target}-${mode}${x}`)
-  const r = spawnSync(bun, [join(here, 'bp.mjs'), join(here, `${src}.ts`), target, f, mode], {
+  const r = spawnSync(bun, [join(here, 'bp.mjs'), join(here, `${src}.mjs`), target, f, mode], {
     stdio: 'inherit'
   })
   if (r.status !== 0) {
@@ -30,8 +31,8 @@ for (const target of ['daemon', 'cli', 'runtime']) {
   for (const n of names) {
     const p = one(b, n),
       q = one(t, n)
-    if (p.split('\t')[0] === q.split('\t')[0]) same++
-    else console.log(`PROBE ${label} ${target} | ${n} | base ${p} | trim ${q}`)
+    if (p.split('\t')[0] === q.split('\t')[0]) {same++}
+    else {console.log(`PROBE ${label} ${target} | ${n} | base ${p} | trim ${q}`)}
   }
   console.log(`PROBE ${label} ${target}: ${names.length} probes, ${same} same outcome`)
 }
