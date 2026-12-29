@@ -129,3 +129,16 @@ block now gets its own random order. 120 blocks instead of 48. `twin` is a secon
 
 Same heads, limits and verdicts as round 6. A job counts only if `ctl` is within the limit of `base` and `twin` within the limit of `pr`.
 This is the last timing run: if a job fails its check, that program is reported as unsettled. Rounds 5 and 6 are reported too.
+
+# Rounds 6 and 7, change of judged arm (written AFTER both results were read)
+
+The team lead asked for main against the untrimmed build to be the judged arm. That request arrived after rounds 6 and 7 had been read, so
+this is not a pre-registered change. The validity checks, limits and verdict formula are unchanged, and the tool already printed a verdict for
+`untrim`. `untrim` is head 5ff92092382 with trim off, the same settings as 262074f8a28.
+
+# Upgrade test (committed before its run)
+
+old v1.4.326, main da8e8100f878d2707900477efd06c6be7897cca0, new 262074f8a28f6b58a517cbf480c596cb118ca322.
+Passes when every UP and OWN line is OK in all three repeats of both directions, and every SPEC log matches old launcher + old supervisor.
+A check that also fails in main-control is reported as main's own; any other failure is a regression until explained. No retries.
+Main's Mac flag "removes nothing" for a program only if building main with and without it gives the same size and segment count.
