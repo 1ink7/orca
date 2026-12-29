@@ -24,12 +24,19 @@ function show(next: HoveredTabSpot | null): void {
   }
 }
 
-let at: { x: number; y: number; from: WindowWorkspaceRef } | null = null
+type Pointer = { x: number; y: number; from: WindowWorkspaceRef; onWorkspaceOpen?: () => void }
+
+let at: Pointer | null = null
 let frame: number | null = null
 let lastFrameAt = 0
 
 export function workspaceListAt(x: number, y: number): HTMLElement | null {
   return document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-worktree-sidebar]') ?? null
+}
+
+function look({ x, y, from, onWorkspaceOpen }: Pointer): void {
+  show(tabSpotAt(x, y, from))
+  holdOverWorkspace(rowWorkspaceAt(x, y, from), onWorkspaceOpen)
 }
 
 function scrollList(now: number): void {
@@ -39,7 +46,7 @@ function scrollList(now: number): void {
   if (!at) {
     return
   }
-  const { x, y, from } = at
+  const { x, y } = at
   const list = workspaceListAt(x, y)
   if (!list) {
     return
@@ -57,7 +64,7 @@ function scrollList(now: number): void {
     list.scrollTop = scrolled.scrollTop
     requestVirtualizedScrollAnchorRecord(list)
     // The rows moved under a resting pointer.
-    show(tabSpotAt(x, y, from))
+    look(at)
   }
   frame = window.requestAnimationFrame(scrollList)
 }
@@ -69,9 +76,8 @@ export function followTabSpot(
   from: WindowWorkspaceRef,
   onWorkspaceOpen?: () => void
 ): HoveredTabSpot | null {
-  at = { x, y, from }
-  show(tabSpotAt(x, y, from))
-  holdOverWorkspace(rowWorkspaceAt(x, y, from), onWorkspaceOpen)
+  at = { x, y, from, onWorkspaceOpen }
+  look(at)
   if (frame === null) {
     lastFrameAt = performance.now()
     frame = window.requestAnimationFrame(scrollList)

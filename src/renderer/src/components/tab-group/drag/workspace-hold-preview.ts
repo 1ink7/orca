@@ -11,7 +11,8 @@ import type { WindowWorkspaceRef } from '#shared/window-ownership/window-claims'
 export const DRAG_HOLD_PREVIEW_MS = 350
 
 type Origin = {
-  workspaceKey: string
+  /** Null when the window showed no workspace. */
+  workspaceKey: string | null
   hostId: AppState['activeWorkspaceExecutionHostId']
   view: AppState['activeView']
 }
@@ -36,7 +37,12 @@ function goBack({ origin, workspaceKey }: { origin: Origin; workspaceKey: string
   if (useAppStore.getState().activeWorktreeId !== workspaceKey) {
     return
   }
-  if (showWorkspace(origin.workspaceKey, origin.hostId) && origin.view !== 'terminal') {
+  if (origin.workspaceKey === null) {
+    useAppStore.getState().setActiveWorktree(null, undefined, { keepPendingCreation: true })
+  } else if (!showWorkspace(origin.workspaceKey, origin.hostId)) {
+    return
+  }
+  if (origin.view !== 'terminal') {
     useAppStore.getState().setActiveView(origin.view)
   }
 }
@@ -44,9 +50,6 @@ function goBack({ origin, workspaceKey }: { origin: Origin; workspaceKey: string
 function openHeld(workspace: WindowWorkspaceRef, onOpen?: () => void): void {
   const state = useAppStore.getState()
   const { activeWorktreeId: active, activeWorkspaceExecutionHostId: hostId, activeView } = state
-  if (!active) {
-    return
-  }
   const stillOpened = opened?.workspaceKey === active ? opened : null
   const origin = stillOpened?.origin ?? { workspaceKey: active, hostId, view: activeView }
   onOpen?.()

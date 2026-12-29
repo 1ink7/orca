@@ -39,7 +39,7 @@ export function movesWholeTab(command: Pick<WorkspaceMove, 'tabs' | 'file'>): bo
   )
 }
 
-function tabsById(workspace: WorkspaceLayout): Map<string, LayoutTab> {
+export function tabsById(workspace: WorkspaceLayout): Map<string, LayoutTab> {
   return new Map(workspace.tabs.map((tab) => [tab.id, tab]))
 }
 

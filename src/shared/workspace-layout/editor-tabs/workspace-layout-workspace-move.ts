@@ -9,6 +9,7 @@ import {
   workspaceOrEmpty,
   type Applied
 } from '../commands/workspace-layout-command-steps'
+import { pinnedRunEnd } from '../tab-groups/tab-order'
 import type { CommandOf, LayoutContext } from '../workspace-layout-command-types'
 import { EDITOR_KINDS } from './workspace-layout-group-files'
 import { sameEditorFile } from './workspace-layout-editor-tab-file'
@@ -19,6 +20,7 @@ import { workspaceRootGroupId } from '../persistence/workspace-layout-minted-ids
 import {
   movesWholeTab,
   moveWholeTab,
+  tabsById,
   WHOLE_TAB_KINDS
 } from '../commands/workspace-layout-whole-tab-move'
 
@@ -109,7 +111,7 @@ export function moveTabToWorkspace(
   for (const { tab, newTabId, newEntityId, view: newView } of moves) {
     const view = newView ?? source.editorViews?.[tab.id]
     source = withoutTab(source, tab.id)
-    const end = target.groups.find((group) => group.id === groupId)?.tabOrder.length ?? 0
+    const order = target.groups.find((group) => group.id === groupId)?.tabOrder ?? []
     target = placeNewTab(
       target,
       toKey,
@@ -117,9 +119,9 @@ export function moveTabToWorkspace(
       {
         groupId,
         ...(after === undefined
-          ? { index: end }
+          ? { index: order.length }
           : after === null
-            ? { index: 0 }
+            ? { index: tab.isPinned ? 0 : pinnedRunEnd(order, tabsById(target)) }
             : { afterTabId: after })
       },
       context
