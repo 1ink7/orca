@@ -12,7 +12,7 @@ node config/scripts/native-build/build-orca-sidecar.mjs && cp "native/orca-sidec
 node config/scripts/native-build/macos/build-process-query-macos.mjs --target "$t" && cp "native/process-query-macos/.build/$t/orca-process-query" "$R/rust/$t/"
 node --input-type=module -e "import { buildSqliteMacos } from './config/scripts/native-build/macos/build-sqlite-macos.mjs'; await buildSqliteMacos({ arch: process.arch, output: process.argv[1] })" "$R/rust/$t/orcad.libsqlite3.dylib"
 for v in base pr fix trim old; do
-  git checkout -qf .; case $v in base) c=72cedc99e6206800791d099030b71d35b41ef4e2;; pr) c=9879b2abf5c907db2a2d88e179a2ddcf2561a99c;; fix|trim) c=1;; old) c=8c3c95e0c25b82c4bed2ff11be5d10dd2a3ea084;; esac; git checkout -qf --detach $c || exit 1
+  git checkout -qf .; case $v in base) c=72cedc99e6206800791d099030b71d35b41ef4e2;; pr) c=9879b2abf5c907db2a2d88e179a2ddcf2561a99c;; fix|trim) c=7289c5251908ae2df4973e087483eda41b3ec9bc;; old) c=8c3c95e0c25b82c4bed2ff11be5d10dd2a3ea084;; esac; git checkout -qf --detach $c || exit 1
   [ $v = trim ] && python3 "$R/tools/mactrim.py"
   b $v-rt $N config/scripts/desktop-build/build-desktop-bun-aot-runtime.mjs --smoke --out-dir "$R/$v/rt"
   b $v-dm $N config/scripts/desktop-build/build-daemon-jit-runtime.mjs --out-dir "$R/$v/dm"
@@ -26,3 +26,4 @@ for k in dm/orca-daemon-runtime cli/orca rt/orca-runtime orcad/orcad; do
   for v in $l; do w=$v; [ $v = ctl ] && w=base; a+=("$v=$R/$w/$k"); done
   mkdir -p "$R/c"; python3 "$R/tools/macblocks.py" "$R/c" $n "${a[@]}"; rm -rf "$R/c"
 done
+# note: the first round 5 job failed on a bad fetch line, before any measurement
