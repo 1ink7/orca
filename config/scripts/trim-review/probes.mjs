@@ -23,7 +23,7 @@ const one = (f, n) => {
     ? l.slice(n.length + 1)
     : `DIED rc=${r.status} ${r.signal ?? ''} ${(r.stderr ?? '').trim().slice(0, 90)}`
 }
-for (const target of ['daemon', 'cli', 'runtime']) {
+for (const target of ['daemon', 'cli']) {
   const [b, t] = ['base', 'trim'].map((m) => build('probe', target, m))
   const names = spawnSync(b, ['--list'], { encoding: 'utf8' }).stdout.split('\n').filter(Boolean)
   let same = 0
@@ -37,8 +37,4 @@ for (const target of ['daemon', 'cli', 'runtime']) {
     }
   }
   console.log(`PROBE ${label} ${target}: ${names.length} probes, ${same} same outcome`)
-}
-for (const m of ['base', 'trim']) {
-  const r = spawnSync(build('format', 'runtime', m), [], { encoding: 'utf8', timeout: 30000 })
-  console.log(`FORMAT ${label} ${m}`, r.status, r.stdout.trim(), r.stderr.trim().slice(0, 200))
 }

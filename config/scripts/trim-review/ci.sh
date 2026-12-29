@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds base, pr and fix from one checkout, then runs probes and the comparison in RULES.md.
 set -u
-BASE=27265536a30d476370cc9d2fdd9c4051551137a8; PR=5af677389001dc4cfb48e7e8a68aef176760fadd; FIX=1a84a114aa2f8b53b8f9ac99ecb402a2ea5ca7fe
+BASE=72cedc99e6206800791d099030b71d35b41ef4e2; PR=9879b2abf5c907db2a2d88e179a2ddcf2561a99c; FIX=7289c5251908ae2df4973e087483eda41b3ec9bc
 R="$RUNNER_TEMP/tr"; mkdir -p "$R/p"; ROOT=$PWD; X=""; [ "$RUNNER_OS" = Windows ] && X=.exe
 export ORCAD_BUN_EXECUTABLE="$ROOT/node_modules/bun/bin/bun.exe" ORCA_BACKGROUND_LAUNCH=1
 "$ORCAD_BUN_EXECUTABLE" --revision

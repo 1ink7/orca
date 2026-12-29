@@ -80,3 +80,10 @@ macOS: 5 copies, 40 shuffled rounds, `ctl` is main again. Per row, against `base
 - SLOWER if it exceeds both base and ctl by more than 3% and 1 ms. Otherwise NOT SLOWER.
 Extra variants of `fix`, to name a cause: `nots` without the new tsconfig, `mainorder` with main's orcad order
 file, `both` with both undone.
+
+# Round 4 (committed before its run)
+
+Round 3 stands: arm64 Mac runtime (`pr`) and daemon (`fix`) were SLOWER, and Linux x64 `orcad --version` memory FAILED
+for `pr`. Since then macOS builds are untrimmed, because main's `--trim` removed almost nothing there. Heads: `base` main
+72cedc99e6206800791d099030b71d35b41ef4e2, `pr` 9879b2abf5c907db2a2d88e179a2ddcf2561a99c, `fix` 7289c5251908ae2df4973e087483eda41b3ec9bc.
+Same rules and limits as round 3, without the extra variants.
