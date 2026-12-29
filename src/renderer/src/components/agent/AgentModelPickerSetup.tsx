@@ -11,11 +11,13 @@ import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { MENU_SURFACE_CLASS } from '@/components/ui/menu-surface'
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { cn } from '@/lib/class-names'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { chatUnavailableLabel, entrySetupLabel } from './launch-menu/agent-menu-row-presentation'
 import { agentPickBlocked } from './AgentLaunchOpenIn'
+import { agentSurfaceName } from './AgentLaunchPickerTriggerLabel'
 import { optionEdit } from './AgentLaunchSetupFooter'
 import { useAgentLaunchSetupState, useDemandSetupModelEfforts } from './agent-launch-setup-state'
 import { NativeChatSessionOptionRows } from '../native-chat/session/options/controls/NativeChatSessionOptionRows'
@@ -48,9 +50,10 @@ import type {
 
 const NOT_PENDING: ReadonlySet<string> = new Set()
 
-const SETUP_ENTER_KEEP_SELECTOR = 'input, textarea, [aria-haspopup="menu"], [role^="menuitem"]'
+const SETUP_ENTER_KEEP_SELECTOR =
+  'input, textarea, [aria-haspopup="menu"], [role^="menuitem"], [data-setup-edit]'
 
-/** Enter closes the picker from setup controls (sliders, switches, panel), except nested menus/inputs. */
+/** Enter closes the picker from setup controls (sliders, switches, panel), except menus, inputs and pending edits. */
 export function handleModelPickerSetupEnter(event: KeyboardEvent, onDone: () => void): void {
   if (event.key !== 'Enter' || isImeOwnedKeyboardEvent(event)) {
     return
@@ -221,6 +224,58 @@ function Speed({
   )
 }
 
+function OpenIn({
+  entry,
+  surface,
+  selected,
+  disabled,
+  onSurface
+}: {
+  entry: AgentPickerEntry
+  surface: AgentPickerSurface
+  selected: boolean
+  disabled?: boolean
+  onSurface: (surface: AgentPickerSurface) => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const label = t('agentPicker.openIn', 'Open in')
+  return (
+    <div className="mt-2 flex min-h-6 flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs first:mt-0">
+      {label}
+      <ToggleGroup
+        type="single"
+        orientation="horizontal"
+        variant="segmented"
+        size="xs"
+        spacing={0.5}
+        aria-label={label}
+        value={surface}
+        disabled={disabled}
+        onValueChange={(next) => {
+          // Radix sends an empty value for the active side. A preview still needs to be picked.
+          if (!next && !selected) {
+            onSurface(surface)
+          } else if (next === 'chat' || next === 'terminal') {
+            onSurface(next)
+          }
+        }}
+      >
+        {(['chat', 'terminal'] as const).map((side) => (
+          <ToggleGroupItem
+            key={side}
+            data-surface={side}
+            data-setup-edit={!selected || side !== surface || undefined}
+            value={side}
+            disabled={side !== surface && agentPickBlocked(entry, side)}
+          >
+            {agentSurfaceName(side, t)}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+    </div>
+  )
+}
+
 /** Why this agent can't chat here, or what its chat asks for first. */
 function chatNote(entry: AgentPickerEntry, t: Translate): string | undefined {
   const refused = entry.rows.find((row) => row.kind === 'chat-unavailable')
@@ -248,7 +303,7 @@ function useDwelt(key: string, immediate: boolean): boolean {
 /** What can be changed about how a model starts; empty when nothing can. */
 export function AgentModelPickerSetup({
   draftScope,
-  immediate,
+  selected,
   entry,
   draft,
   disabled,
@@ -257,7 +312,7 @@ export function AgentModelPickerSetup({
   onDone
 }: {
   draftScope: AgentPickerDraftOwner
-  immediate: boolean
+  selected: boolean
   entry: AgentPickerEntry
   draft: AgentPickerDraft
   disabled?: boolean
@@ -272,7 +327,7 @@ export function AgentModelPickerSetup({
     disabled,
     false
   )
-  const dwelt = useDwelt(`${entry.agent}\u0000${currentModel ?? ''}`, immediate)
+  const dwelt = useDwelt(`${entry.agent}\u0000${currentModel ?? ''}`, selected)
   useDemandSetupModelEfforts(entry, dwelt ? currentModel : undefined)
   const model = models.find((candidate) => candidate.id === currentModel)
   const effort = optionRows.find(
@@ -318,11 +373,12 @@ export function AgentModelPickerSetup({
         />
       ) : null}
       {entry.surfaces.length > 1 ? (
-        <SwitchRow
-          label={t('agentPicker.openInTerminal', 'Open in terminal')}
-          checked={draft.surface === 'terminal'}
-          disabled={disabled || (draft.surface === 'terminal' && agentPickBlocked(entry, 'chat'))}
-          onChange={(on) => onSurface(on ? 'terminal' : 'chat')}
+        <OpenIn
+          selected={selected}
+          entry={entry}
+          surface={draft.surface}
+          disabled={disabled}
+          onSurface={onSurface}
         />
       ) : null}
       {note ? <p className="text-xs leading-4 text-muted-foreground">{note}</p> : null}

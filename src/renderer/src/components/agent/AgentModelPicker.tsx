@@ -328,7 +328,7 @@ export function AgentModelPicker({
       <div ref={setupPanel}>
         <AgentModelPickerSetup
           draftScope={draftScope}
-          immediate={shown?.key === currentKey || shown?.key === edited}
+          selected={shown?.key === currentKey || shown?.key === edited}
           entry={shownEntry}
           draft={shownDraft}
           disabled={disabled}
