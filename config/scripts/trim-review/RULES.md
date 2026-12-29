@@ -106,3 +106,17 @@ Decision: if no `trim` row is SLOWER on either chip, macOS returns to exactly ma
 
 The Intel `orcad` row was never measured: the old PR's orcad failed to build there and the tool stopped. This reruns only
 that row, without `old`, with 12 blocks and the same rule.
+
+# Round 6, macOS only (committed before its run)
+
+By its own soundness rule, round 5 does not count for the Intel daemon: the two byte-identical daemons read 2.57 ms apart, limit
+2.17. The PRs now use exactly main's trim flags on macOS whatever this run shows. Question: is either PR slower to start than main?
+
+`base` main da8e8100f878d2707900477efd06c6be7897cca0, `ctl` main again, `pr` 32f8cdff2ad3c6525789fa13c7ee038009d4a829, `fix` 5ff92092382bfa24a18d94bd4185eb121b6ff3bf,
+`untrim` is `fix` without trim, for information only. 48 blocks (24 for orcad) in batches, 15 rounds after 3 warm-ups.
+Limit: 3% of main or 1 ms, whichever is larger. All differences are medians over blocks of paired differences.
+Validity, checked first:
+- `ctl` must be within the limit of `base`, else that program's rows do not count.
+- `pr` and `fix` daemons must be byte-identical and within the limit of each other, else nothing in that chip's small-program job counts.
+Verdict as in round 5: NOT SLOWER, CAN'T TELL (not a pass), SLOWER, WITHIN LIMIT.
+A program byte-identical to main's needs no timing; SIZE lines list full SHA-256 hashes.

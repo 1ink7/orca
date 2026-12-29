@@ -10,9 +10,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel]
+        os: [macos-15, macos-15-intel]
+        set: [small, orcad]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v6
         with:
@@ -22,7 +23,9 @@ jobs:
           native-runtime: node
       - name: Compare
         shell: bash
+        env:
+          SET: ${{ matrix.set }}
         run: |
-          git fetch --depth=1 origin 72cedc99e6206800791d099030b71d35b41ef4e2 9879b2abf5c907db2a2d88e179a2ddcf2561a99c 7289c5251908ae2df4973e087483eda41b3ec9bc 8c3c95e0c25b82c4bed2ff11be5d10dd2a3ea084
+          git fetch --depth=1 origin da8e8100f878d2707900477efd06c6be7897cca0 32f8cdff2ad3c6525789fa13c7ee038009d4a829 5ff92092382bfa24a18d94bd4185eb121b6ff3bf
           pnpm run build:packages
           bash config/scripts/trim-review/intel.sh
