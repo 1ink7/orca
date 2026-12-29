@@ -87,3 +87,17 @@ Round 3 stands: arm64 Mac runtime (`pr`) and daemon (`fix`) were SLOWER, and Lin
 for `pr`. Since then macOS builds are untrimmed, because main's `--trim` removed almost nothing there. Heads: `base` main
 72cedc99e6206800791d099030b71d35b41ef4e2, `pr` 9879b2abf5c907db2a2d88e179a2ddcf2561a99c, `fix` 7289c5251908ae2df4973e087483eda41b3ec9bc.
 Same rules and limits as round 3, without the extra variants.
+
+# Round 5, macOS only (committed before its run)
+
+All earlier Mac timing verdicts are withdrawn. The `pr` and `fix` daemons are byte-identical, yet round 4 on Intel
+called one CAN'T TELL (32.8 ms) and the other SLOWER (37.4 ms). Copies were written group after group, main first.
+
+macblocks.py writes 12 blocks (10 for orcad), each holding one copy of every variant in a rotated order, then runs all
+files in shuffled order, 30 rounds after 3 warm-ups. A row is the median over blocks of (variant - main copy in the same block).
+- NOT SLOWER at or below 0. CAN'T TELL if main against main (`ctl`) differs by at least as much; this is not a pass.
+- SLOWER above max(3%, 1 ms), both alone and after subtracting `ctl`. Otherwise WITHIN LIMIT.
+- The tool is sound only if the identical `pr` and `fix` daemon and CLI rows differ by less than the limit.
+
+Variants: `trim` is `fix` with main's macOS trim flags, `old` is both PRs as first opened (8c3c95e0c25).
+Decision: if no `trim` row is SLOWER on either chip, macOS returns to exactly main's flags. Otherwise it stays untrimmed.
