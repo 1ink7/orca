@@ -64,3 +64,19 @@ If ctl itself exceeds base by that much, or base exceeds ctl by that much, the r
 The Linux and Windows comparison is repeated on these same two heads, because the first #89158 head failed the
 memory limit for orcad load on all four; the only change is a re-recorded orcad order file. That FAIL stands
 for the first head. Limits are unchanged.
+
+# Round 3 (committed before its run)
+
+Heads: `base` main 27265536a30d476370cc9d2fdd9c4051551137a8, `pr` 5af677389001dc4cfb48e7e8a68aef176760fadd, `fix` 1a84a114aa2f8b53b8f9ac99ecb402a2ea5ca7fe. Changes since the last run: programs that
+host plugins keep main's trim setting everywhere, macOS uses main's flags, daemon Intl is no longer listed.
+
+Linux and Windows: same limits as round 2 (3% or 1 ms for time, 2% for memory, no growth in size). bench.py now
+shuffles the order each round, because the old rotation always ran each file after the same neighbour.
+Live checks must match main: format-on-save through a running orcad, a real plugin worker, 0 guard differences.
+
+macOS: 5 copies, 40 shuffled rounds, `ctl` is main again. Per row, against `base`:
+- NOT SLOWER if the median is at or below base.
+- CAN'T TELL if `ctl` differs from base by at least as much as the row does. This is not a pass.
+- SLOWER if it exceeds both base and ctl by more than 3% and 1 ms. Otherwise NOT SLOWER.
+Extra variants of `fix`, to name a cause: `nots` without the new tsconfig, `mainorder` with main's orcad order
+file, `both` with both undone.

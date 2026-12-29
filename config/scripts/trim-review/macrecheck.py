@@ -38,6 +38,7 @@ over = lambda m, b: m > max(b * 1.03, b + 1)
 mid = {n: st.median(v) for n, v in med.items()}
 for n, fs in groups.items():
     kind = n.split(':')[0]; b, c = mid[f'{kind}:base+signed'], mid[f'{kind}:ctl+signed']
-    v = 'INCONCLUSIVE' if over(c, b) or over(b, c) else 'SLOWER' if over(mid[n], b) and over(mid[n], c) else 'NOT SLOWER'
+    m = mid[n]; gap = m - b
+    v = 'NOT SLOWER' if gap <= 0 else "CAN'T TELL" if abs(c - b) >= gap else 'SLOWER' if over(m, b) and over(m, c) else 'NOT SLOWER'
     foot = round(st.median(x[4] for f in fs for x in rows[f]), 2)
     print(f'RECHECK {n:22} wall {mid[n]:7.2f} copies {[round(x, 1) for x in med[n]]} footprintMB {foot} exit {sorted({x[6] for f in fs for x in rows[f]})} {v}', flush=True)

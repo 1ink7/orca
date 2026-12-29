@@ -23,6 +23,6 @@ jobs:
       - name: Compare
         shell: bash
         run: |
-          git fetch --depth=1 origin e931d284814a75741b1b1967e9026dbd41071251 8c3c95e0c25b82c4bed2ff11be5d10dd2a3ea084 86c418889671f3f45a68fb0fa04bbfe618708b84 8bd78319953e60ac0be2de1590142e2ba92ce188
+          git fetch --depth=1 origin 27265536a30d476370cc9d2fdd9c4051551137a8 5af677389001dc4cfb48e7e8a68aef176760fadd 1a84a114aa2f8b53b8f9ac99ecb402a2ea5ca7fe
           pnpm run build:packages
           bash config/scripts/trim-review/intel.sh

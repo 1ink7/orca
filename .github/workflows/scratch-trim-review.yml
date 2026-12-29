@@ -22,7 +22,7 @@ jobs:
           native-runtime: node
       - name: Fetch the compared commits
         shell: bash
-        run: git fetch --depth=1 origin e931d284814a75741b1b1967e9026dbd41071251 86c418889671f3f45a68fb0fa04bbfe618708b84 8bd78319953e60ac0be2de1590142e2ba92ce188
+        run: git fetch --depth=1 origin 27265536a30d476370cc9d2fdd9c4051551137a8 5af677389001dc4cfb48e7e8a68aef176760fadd 1a84a114aa2f8b53b8f9ac99ecb402a2ea5ca7fe
       - name: Build, probe and compare
         shell: bash
         run: |

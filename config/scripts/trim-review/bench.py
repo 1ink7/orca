@@ -1,5 +1,5 @@
 """Compare built programs under RULES.md. usage: bench.py <root with base/pr/fix/ctl> <out.json>"""
-import ctypes, json, os, statistics as st, subprocess, sys, tempfile, time
+import ctypes, json, os, random, statistics as st, subprocess, sys, tempfile, time
 ROOT, OUT = sys.argv[1:3]
 WIN = os.name == 'nt'
 X = '.exe' if WIN else ''
@@ -53,8 +53,9 @@ for d, b, name, args, env in CMDS:
     cwd = tempfile.mkdtemp()
     rows = {v: [] for v in V}
     for i in range(N + WARM):
-        for j in range(4):
-            v = V[(i + j) % 4]; r = once(path(v, d, b), args, env, cwd)
+        order = list(V); random.Random(f'{b}{name}{i}').shuffle(order)
+        for v in order:
+            r = once(path(v, d, b), args, env, cwd)
             if i >= WARM: rows[v].append(r)
     codes = {v: sorted({r[3] for r in rows[v]}) for v in V}
     for k, metric in enumerate(('wall_ms', 'cpu_ms', 'mem')):
