@@ -11,19 +11,9 @@ node config/scripts/native-build/build-orca-terminal-host.mjs && cp "native/orca
 node config/scripts/native-build/build-orca-sidecar.mjs && cp "native/orca-sidecar/.build/$t/orca-sidecar" "$R/rust/$t/"
 node config/scripts/native-build/macos/build-process-query-macos.mjs --target "$t" && cp "native/process-query-macos/.build/$t/orca-process-query" "$R/rust/$t/"
 node --input-type=module -e "import { buildSqliteMacos } from './config/scripts/native-build/macos/build-sqlite-macos.mjs'; await buildSqliteMacos({ arch: process.arch, output: process.argv[1] })" "$R/rust/$t/orcad.libsqlite3.dylib"
-for v in base pr fix trim old; do
+for v in base pr fix; do
   git checkout -qf .; case $v in base) c=72cedc99e6206800791d099030b71d35b41ef4e2;; pr) c=9879b2abf5c907db2a2d88e179a2ddcf2561a99c;; fix|trim) c=7289c5251908ae2df4973e087483eda41b3ec9bc;; old) c=8c3c95e0c25b82c4bed2ff11be5d10dd2a3ea084;; esac; git checkout -qf --detach $c || exit 1
-  [ $v = trim ] && python3 "$R/tools/mactrim.py"
-  b $v-rt $N config/scripts/desktop-build/build-desktop-bun-aot-runtime.mjs --smoke --out-dir "$R/$v/rt"
-  b $v-dm $N config/scripts/desktop-build/build-daemon-jit-runtime.mjs --out-dir "$R/$v/dm"
-  b $v-cli $N config/scripts/cli-distribution/build-cli-bun-aot.mjs --smoke --out-dir "$R/$v/cli"
-  [ $v = trim ] || { rm -rf out/tr; b $v-orcad $N config/scripts/orcad-distribution/server-bundle/build-orcad-bun.mjs --aot --out-dir "$ROOT/out/tr"; mkdir -p "$R/$v/orcad"; cp -R out/tr/. "$R/$v/orcad/"; }
-  for x in rt/orca-runtime dm/orca-daemon-runtime cli/orca orcad/orcad; do [ -f "$R/$v/$x" ] && echo "SIZE $v $x $(stat -f %z "$R/$v/$x") $(shasum -a 256 "$R/$v/$x" | cut -c1-12) segs $(otool -l "$R/$v/$x" | grep -c LC_SEGMENT_64)"; done
+  rm -rf out/tr; b $v-orcad $N config/scripts/orcad-distribution/server-bundle/build-orcad-bun.mjs --aot --out-dir "$ROOT/out/tr"; mkdir -p "$R/$v/orcad"; cp -R out/tr/. "$R/$v/orcad/"
 done
-git checkout -qf .
-for k in dm/orca-daemon-runtime cli/orca rt/orca-runtime orcad/orcad; do
-  l="base ctl pr fix trim old"; n=12; [ $k = orcad/orcad ] && { l="base ctl pr fix old"; n=10; }; a=()
-  for v in $l; do w=$v; [ $v = ctl ] && w=base; a+=("$v=$R/$w/$k"); done
-  mkdir -p "$R/c"; python3 "$R/tools/macblocks.py" "$R/c" $n "${a[@]}"; rm -rf "$R/c"
-done
-# note: the first round 5 job failed on a bad fetch line, before any measurement
+git checkout -qf .; mkdir -p "$R/c"
+python3 "$R/tools/macblocks.py" "$R/c" 12 "base=$R/base/orcad/orcad" "ctl=$R/base/orcad/orcad" "pr=$R/pr/orcad/orcad" "fix=$R/fix/orcad/orcad"

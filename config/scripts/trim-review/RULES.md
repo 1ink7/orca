@@ -101,3 +101,8 @@ files in shuffled order, 30 rounds after 3 warm-ups. A row is the median over bl
 
 Variants: `trim` is `fix` with main's macOS trim flags, `old` is both PRs as first opened (8c3c95e0c25).
 Decision: if no `trim` row is SLOWER on either chip, macOS returns to exactly main's flags. Otherwise it stays untrimmed.
+
+# Round 5, Intel orcad only (committed before its run)
+
+The Intel `orcad` row was never measured: the old PR's orcad failed to build there and the tool stopped. This reruns only
+that row, without `old`, with 12 blocks and the same rule.
