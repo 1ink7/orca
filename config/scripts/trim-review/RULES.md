@@ -120,3 +120,12 @@ Validity, checked first:
 - `pr` and `fix` daemons must be byte-identical and within the limit of each other, else nothing in that chip's small-program job counts.
 Verdict as in round 5: NOT SLOWER, CAN'T TELL (not a pass), SLOWER, WITHIN LIMIT.
 A program byte-identical to main's needs no timing; SIZE lines list full SHA-256 hashes.
+
+# Round 7, Intel daemon, CLI and runtime (committed before its run)
+
+Round 6 result: every `orcad` row and every arm64 row counts. The Intel small-program job does NOT count: its byte-identical daemons
+read 1.59 ms apart, limit 1.38. A bootstrap says that is more than chance. Rotating the write order kept the same neighbours, so each
+block now gets its own random order. 120 blocks instead of 48. `twin` is a second copy of `pr` in every job.
+
+Same heads, limits and verdicts as round 6. A job counts only if `ctl` is within the limit of `base` and `twin` within the limit of `pr`.
+This is the last timing run: if a job fails its check, that program is reported as unsettled. Rounds 5 and 6 are reported too.

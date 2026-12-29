@@ -10,10 +10,8 @@ rows, codes, half1, half2 = {}, set(), [], []
 for lo in range(0, B, BATCH):
     files, pos = {}, {}
     for b in range(lo, min(lo + BATCH, B)):
-        k = b % len(perm)
-        order = perm[k:] + perm[:k]
-        if b // len(perm) % 2: order.reverse()
-        for n in order:  # written block by block, each variant at a different place in each block
+        order = perm[:]; random.Random(f'{prog}{b}').shuffle(order)
+        for n in order:  # written block by block, in a new random order each time, so neighbours change too
             d = os.path.join(OUT, f'{b}-{n}'); f = os.path.join(d, prog)
             if prog == 'orcad': shutil.copytree(os.path.dirname(src[n]), d, ignore=shutil.ignore_patterns('orcad')); 
             else: os.makedirs(d)
@@ -41,6 +39,6 @@ for n in names:
 early, late = st.median(half1), st.median(half2)
 print(f'BLOCKS {prog} exit {sorted(codes)} first-written half {early:.2f} last-written half {late:.2f}', flush=True)
 equal = abs(c) <= lim; print(f'BLOCKS {prog} main against main {c:+.2f} limit {lim:.2f} {"EQUAL" if equal else "NOT EQUAL, row does not count"}', flush=True)
-if {'pr', 'fix'} <= set(names):
-    p = st.median(m[b, 'fix'] - m[b, 'pr'] for b in range(B)); same = open(src['pr'], 'rb').read() == open(src['fix'], 'rb').read()
-    print(f'BLOCKS {prog} pair fix-pr {p:+.2f} limit {lim:.2f} byte-identical {same} {"EQUAL" if abs(p) <= lim else "NOT EQUAL"}', flush=True)
+if {'pr', 'twin'} <= set(names):
+    p = st.median(m[b, 'twin'] - m[b, 'pr'] for b in range(B)); same = open(src['pr'], 'rb').read() == open(src['twin'], 'rb').read()
+    print(f'BLOCKS {prog} pair twin-pr {p:+.2f} limit {lim:.2f} byte-identical {same} {"EQUAL" if abs(p) <= lim else "NOT EQUAL, job does not count"}', flush=True)

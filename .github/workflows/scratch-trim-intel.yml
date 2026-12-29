@@ -10,8 +10,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-15-intel]
-        set: [small, orcad]
+        os: [macos-15-intel]
+        set: [daemon, cli, runtime]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 180
     steps:
