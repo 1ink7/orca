@@ -49,3 +49,18 @@ The same check with the same rule also runs on macos-15 (arm64), because round 2
 #89457 head 98d8af23d76619b26135f338bc75a7f3b5ad39be. Linux and Windows run ci.sh and bench.py under the round 2 limits. Both Mac
 chips run intel.sh under the many-copy rule, with orcad added. macOS now keeps main's trim settings, so the
 expected Mac result is NOT SLOWER; anything else is reported as it is.
+
+# Mac recheck (committed before its run)
+
+intel.py had a flaw: every file always ran right after the same neighbour. On the last Intel run the #89158
+and #89457 daemons, same size and nearly the same source, came out 54 and 69 ms, so earlier Mac verdicts may be position
+effects. macrecheck.py shuffles all files every round (seeded) and adds `ctl`, five more copies of main.
+
+Variants, all re-signed: `base` main, `ctl` main again, `old` 8c3c95e0c25 (both PRs before the fixes, on an
+older main), `pr` 86c418889671f3f45a68fb0fa04bbfe618708b84, `fix` 8bd78319953e60ac0be2de1590142e2ba92ce188. 5 copies, 40 rounds after 3 warm-ups.
+SLOWER: the median of copy medians exceeds base by more than 3% and 1 ms, and also exceeds ctl by that much.
+If ctl itself exceeds base by that much, or base exceeds ctl by that much, the row is INCONCLUSIVE.
+
+The Linux and Windows comparison is repeated on these same two heads, because the first #89158 head failed the
+memory limit for orcad load on all four; the only change is a re-recorded orcad order file. That FAIL stands
+for the first head. Limits are unchanged.
