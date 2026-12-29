@@ -1,5 +1,6 @@
 import { resolvePaneColumnEdgeZone } from './tab-drop-zone'
 import { resolveGroupTabFromVisibleId } from '../workspace-model/tab-group-visible-id'
+import { isWorkspaceShown, opensHere } from './workspace-hold-preview'
 import { isBotChatTab } from '@/lib/bots/workspaces/bot-workspace'
 import { getResolvedExecutionHostIdForWorktree } from '@/lib/workspace/ownership/resolved-worktree-execution-host'
 import { useAppStore } from '@/store/index'
@@ -23,6 +24,7 @@ export type HoveredTabSpot = {
 const ROW = '[data-worktree-sidebar] [role="option"][data-worktree-host-identity]'
 const STRIP = '[data-tab-group-strip-id][data-worktree-id]'
 const SURFACE = '[data-workspace-surface-id]'
+const WORKBENCH = '[data-terminal-workbench-container]'
 const BODY = '[data-tab-group-body-id][data-worktree-id]'
 
 function hostOf(workspaceKey: string, named?: string) {
@@ -45,6 +47,39 @@ function hoveredIn(
   }
   const hovered = place({ hostId, workspaceKey })
   return hostId === from.hostId ? hovered : { ...hovered, spot: null }
+}
+
+/** The workspace whose sidebar row is under the pointer, if a tab from `from` may go there. */
+function workspaceOfRow(row: HTMLElement, from: WindowWorkspaceRef): WindowWorkspaceRef | null {
+  const identity = row.dataset.worktreeHostIdentity!
+  const workspaceKey = getWorktreeIdFromHostIdentity(identity)
+  const hostId = hostOf(workspaceKey, getExecutionHostIdFromWorktreeHostIdentity(identity))
+  return hostId === from.hostId ? { hostId, workspaceKey } : null
+}
+
+export function rowWorkspaceAt(
+  x: number,
+  y: number,
+  from: WindowWorkspaceRef
+): WindowWorkspaceRef | null {
+  const row = document.elementFromPoint(x, y)?.closest<HTMLElement>(ROW)
+  return row ? workspaceOfRow(row, from) : null
+}
+
+/** A workspace with nothing open has no strip or panes; its whole area takes the tab. */
+function shownWorkspaceAt(hit: Element | null, from: WindowWorkspaceRef): HoveredTabSpot | null {
+  const bench = hit?.closest<HTMLElement>(WORKBENCH)
+  const { activeWorktreeId, activeWorkspaceExecutionHostId } = useAppStore.getState()
+  if (!bench || !activeWorktreeId) {
+    return null
+  }
+  const { left, top, width, height } = bench.getBoundingClientRect()
+  return hoveredIn(
+    activeWorktreeId,
+    activeWorkspaceExecutionHostId ?? undefined,
+    from,
+    (workspace) => ({ kind: 'area', rect: { left, top, width, height }, spot: workspace })
+  )
 }
 
 function insertionIn(strip: HTMLElement, x: number, workspace: WindowWorkspaceRef): HoveredTabSpot {
@@ -116,13 +151,21 @@ export function tabSpotAt(x: number, y: number, from: WindowWorkspaceRef): Hover
   const row = hit?.closest<HTMLElement>(ROW)
   if (row) {
     const identity = row.dataset.worktreeHostIdentity!
+    const workspace = workspaceOfRow(row, from)
+    if (workspace && !opensHere(workspace)) {
+      return null
+    }
     return hoveredIn(
       getWorktreeIdFromHostIdentity(identity),
       getExecutionHostIdFromWorktreeHostIdentity(identity),
       from,
       (workspace) => {
         const { left, top, width, height } = row.getBoundingClientRect()
-        return { kind: 'row', rect: { left, top, width, height }, spot: workspace }
+        return {
+          kind: 'row',
+          rect: { left, top, width, height },
+          spot: isWorkspaceShown(workspace) ? workspace : { ...workspace, opening: true }
+        }
       }
     )
   }
@@ -137,5 +180,5 @@ export function tabSpotAt(x: number, y: number, from: WindowWorkspaceRef): Hover
     ? hoveredIn(body.dataset.worktreeId!, undefined, from, (workspace) =>
         areaIn(body, { x, y }, workspace)
       )
-    : null
+    : shownWorkspaceAt(hit, from)
 }

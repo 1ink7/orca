@@ -97,6 +97,11 @@ export async function moveEditorTabToWorkspace(
     return { failed: 'call_failed' }
   }
   const state = useAppStore.getState()
+  // Waiting can bring in typing the editor had not handed over yet.
+  if (inOtherWindow && state.openFiles.find((file) => file.id === fileId)?.isDirty) {
+    release()
+    return { failed: 'unsaved_elsewhere' }
+  }
   const args = migrationOf(state, fileId, spot)
   if (!args) {
     release()

@@ -19,7 +19,12 @@ import {
   sayOtherHost,
   workspaceTabCanLeave
 } from '@/lib/workspace/tab-moves/move-tab-to-workspace'
-import { endTabSpot, followTabSpot } from '@/components/tab-group/drag/tab-spot-tracker'
+import {
+  clearTabSpot,
+  endTabSpot,
+  followTabSpot
+} from '@/components/tab-group/drag/tab-spot-tracker'
+import { keepHeldWorkspace } from '@/components/tab-group/drag/workspace-hold-preview'
 import type {
   TabWorkspaceSpot,
   WindowDropTab
@@ -82,9 +87,10 @@ export function beginTerminalPaneTabDrag(args: {
   }
 
   async function moveTo(spot: TabWorkspaceSpot): Promise<void> {
+    const goBack = keepHeldWorkspace()
     const taken = await takeTab()
-    if (taken) {
-      await moveTabToWorkspace(worktreeId, taken, spot, false)
+    if (!taken || !(await moveTabToWorkspace(worktreeId, taken, spot, false))) {
+      goBack()
     }
   }
 
@@ -116,6 +122,9 @@ export function beginTerminalPaneTabDrag(args: {
         overlayKind: 'elsewhere',
         drop: () => {
           preview.restore()
+          if (hovered.spot?.opening) {
+            return
+          }
           if (hovered.spot) {
             void moveTo(hovered.spot)
           } else {
@@ -246,7 +255,7 @@ export function beginTerminalPaneTabDrag(args: {
     followOutside: (event) => {
       const outside = leaves !== null && isOutsideDropWindow(event.clientX, event.clientY)
       if (outside) {
-        endTabSpot()
+        clearTabSpot()
       }
       tracker.update(
         event,

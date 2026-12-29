@@ -127,6 +127,8 @@ export function createWindowDropHighlightCoordinator(deps: {
     }
   }
 
+  let lastSpotAsked = 0
+
   /** The window's rows and strips are finer than its outline, so every move asks again. */
   const followSpot = (request: WindowDropHighlightRequest, items: DragSession['items']): void => {
     const asked = active
@@ -134,7 +136,11 @@ export function createWindowDropHighlightCoordinator(deps: {
     if (!asked || !target || !('workspaceKey' in items) || !items.canChangeWorkspace) {
       return
     }
+    const asking = ++lastSpotAsked
     void tabSpots?.ask(target, request, items).then((spot) => {
+      if (asking !== lastSpotAsked) {
+        return
+      }
       if (active?.targetWindowKey === asked.targetWindowKey && session?.items === items) {
         floatingRow?.setOutcome(
           asked.sourceWebContentsId,
@@ -349,7 +355,7 @@ export function registerWindowDropHighlightIpc(
       return null
     }
     // Asked afresh: the last hover answer can be older than the release.
-    const spot = await tabSpots.ask(target, { x, y }, tab)
+    const spot = await tabSpots.ask(target, { x, y }, tab, true)
     tabSpots.clear(target)
     return spot
   })

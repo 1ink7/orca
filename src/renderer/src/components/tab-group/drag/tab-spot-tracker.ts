@@ -4,7 +4,8 @@ import {
   supersedeVirtualizedScrollAnchorRestore
 } from '@/lib/list-interaction/virtualized-scrolling/requestVirtualizedScrollAnchorRecord'
 import type { WindowWorkspaceRef } from '#shared/window-ownership/window-claims'
-import { tabSpotAt, type HoveredTabSpot } from './tab-workspace-spot'
+import { rowWorkspaceAt, tabSpotAt, type HoveredTabSpot } from './tab-workspace-spot'
+import { holdOverWorkspace, leaveHeldWorkspace, stopHolding } from './workspace-hold-preview'
 
 let shown: HoveredTabSpot | null = null
 const listeners = new Set<() => void>()
@@ -27,6 +28,10 @@ let at: { x: number; y: number; from: WindowWorkspaceRef } | null = null
 let frame: number | null = null
 let lastFrameAt = 0
 
+export function workspaceListAt(x: number, y: number): HTMLElement | null {
+  return document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-worktree-sidebar]') ?? null
+}
+
 function scrollList(now: number): void {
   const elapsedMs = now - lastFrameAt
   lastFrameAt = now
@@ -35,7 +40,7 @@ function scrollList(now: number): void {
     return
   }
   const { x, y, from } = at
-  const list = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-worktree-sidebar]')
+  const list = workspaceListAt(x, y)
   if (!list) {
     return
   }
@@ -57,14 +62,16 @@ function scrollList(now: number): void {
   frame = window.requestAnimationFrame(scrollList)
 }
 
-/** Outlines where the tab would land here, and scrolls the workspace list under it near its edges. */
+/** Outlines where the tab would land here, scrolls the workspace list under it near its edges, and opens a workspace it rests on. */
 export function followTabSpot(
   x: number,
   y: number,
-  from: WindowWorkspaceRef
+  from: WindowWorkspaceRef,
+  onWorkspaceOpen?: () => void
 ): HoveredTabSpot | null {
   at = { x, y, from }
   show(tabSpotAt(x, y, from))
+  holdOverWorkspace(rowWorkspaceAt(x, y, from), onWorkspaceOpen)
   if (frame === null) {
     lastFrameAt = performance.now()
     frame = window.requestAnimationFrame(scrollList)
@@ -72,11 +79,18 @@ export function followTabSpot(
   return shown
 }
 
-export function endTabSpot(): void {
+/** The tab is over nothing here; the drag goes on. */
+export function clearTabSpot(): void {
   at = null
+  stopHolding()
   if (frame !== null) {
     window.cancelAnimationFrame(frame)
     frame = null
   }
   show(null)
+}
+
+export function endTabSpot(): void {
+  clearTabSpot()
+  leaveHeldWorkspace()
 }

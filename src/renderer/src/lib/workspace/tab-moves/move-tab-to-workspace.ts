@@ -1,28 +1,21 @@
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { isBotChatTab } from '@/lib/bots/workspaces/bot-workspace'
-import { activateAndRevealWorkspace } from '@/lib/workspace/activation/worktree-activation'
 import { getResolvedExecutionHostIdForWorktree } from '@/lib/workspace/ownership/resolved-worktree-execution-host'
 import { runtimeEnvironmentIdUnlessTwin } from '@/lib/workspace/ownership/resolve-owner'
-import {
-  selectInOwnerWindow,
-  workspaceRefForRenderer
-} from '@/lib/workspace/ownership/window-ownership-client'
+import { workspaceRefForRenderer } from '@/lib/workspace/ownership/window-ownership-client'
 import type { WindowRefusalCode } from '@/runtime/workspace-layout/commands/layout-apply-send'
 import { sendLayoutCommandToOwner } from '@/runtime/workspace-layout/commands/layout-owner-command'
 import { drawWorkspaceFromNextFrame } from '@/runtime/workspace-layout/frames/workspace-layout-frame-drawn-workspaces'
 import { serverLayoutApplyRoute } from '@/runtime/workspace-layout/server/server-layout-apply-routes'
-import { appStoreActions } from '@/store/actions'
 import { captureWorkspaceEmptiedReaction } from '@/lib/workspace/tabs/close/workspace-emptied-reaction'
 import { useAppStore } from '@/store/index'
 import type { AppState } from '@/store/types'
-import { getEditorDisplayLabel } from '@/store/slices/editor/presentation/editor-labels'
 import { isTabUnplacedByServerFrames } from '@/store/workspace-layout/frames/frame-drawn-desktop-created-tabs'
 import type { WindowWorkspaceRef } from '#shared/window-ownership/window-claims'
 import type { TabWorkspaceSpot } from '#shared/window-ownership/window-ownership-contracts'
 import { WHOLE_TAB_KINDS } from '#shared/workspace-layout/commands/workspace-layout-whole-tab-move'
 import type { Tab } from '#shared/workspace-layout/tab-groups/tab-types'
-import { resolveUnifiedTabLabel } from '#shared/workspace-layout/tab-groups/tab-title-resolution'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '#shared/workspace/identity/floating-workspace-id'
 import { moveEditorTabToWorkspace } from './move-editor-tab-to-workspace'
 
@@ -75,23 +68,6 @@ export function sayOtherHost(): void {
   )
 }
 
-function labelOf(state: AppState, tab: Tab): string {
-  const file = state.openFiles.find((entry) => entry.id === tab.entityId)
-  return tab.contentType === 'editor' && file
-    ? getEditorDisplayLabel(file)
-    : resolveUnifiedTabLabel(tab, state.settings?.tabAutoGenerateTitle === true)
-}
-
-function showMovedTab(workspace: WindowWorkspaceRef, tabId: string): void {
-  if (selectInOwnerWindow(workspace, tabId)) {
-    return
-  }
-  const { workspaceKey, hostId } = workspace
-  if (activateAndRevealWorkspace(workspaceKey, { executionHostId: hostId })) {
-    appStoreActions.activateTab(tabId, { worktreeId: workspaceKey, recordFocus: true })
-  }
-}
-
 function sendWholeTab(
   worktreeId: string,
   tab: Tab,
@@ -119,7 +95,7 @@ function sendWholeTab(
   })
 }
 
-/** Moves a tab to where it was let go, and says so: it leaves the workspace being looked at. */
+/** Moves a tab to where it was let go and shows it there. */
 export async function moveTabToWorkspace(
   worktreeId: string,
   tabId: string,
@@ -143,16 +119,7 @@ export async function moveTabToWorkspace(
     return false
   }
   captureWorkspaceEmptiedReaction(worktreeId)()
-  if (spot.groupId) {
-    // It was put on screen in that window, so it shows there; the drag keeps this window's focus.
-    void window.api?.ownership?.select(workspace, { focus: false, tabId: moved.tabId })
-    return true
-  }
-  toast.success(translate('tabMove.moved', 'Moved {{tab}}', { tab: labelOf(state, tab) }), {
-    action: {
-      label: translate('tabMove.show', 'Show'),
-      onClick: () => showMovedTab(workspace, moved.tabId)
-    }
-  })
+  // It was put on screen, so it shows there; the drag keeps this window's focus.
+  void window.api?.ownership?.select(workspace, { focus: false, tabId: moved.tabId })
   return true
 }

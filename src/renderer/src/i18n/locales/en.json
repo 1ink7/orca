@@ -37344,8 +37344,6 @@
     "unsaved": "Save this file before moving it to another window.",
     "alreadyOpen": "This file is already open in that workspace.",
     "failed": "Could not move the tab to that workspace.",
-    "otherHost": "Tabs can only move between workspaces on the same host.",
-    "moved": "Moved {{tab}}",
-    "show": "Show"
+    "otherHost": "Tabs can only move between workspaces on the same host."
   }
 }

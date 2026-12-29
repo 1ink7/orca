@@ -23,7 +23,7 @@ export function parseTabWorkspaceSpot(raw: unknown): TabWorkspaceSpot | null {
     return null
   }
   const hostId = parseExactHostId(raw.hostId)
-  const { workspaceKey, groupId, afterTabId, splitSide } = raw
+  const { workspaceKey, groupId, afterTabId, splitSide, opening } = raw
   if (!hostId) {
     return null
   }
@@ -34,7 +34,8 @@ export function parseTabWorkspaceSpot(raw: unknown): TabWorkspaceSpot | null {
     ...(typeof afterTabId === 'string' || afterTabId === null ? { afterTabId } : {}),
     ...(splitSide === 'left' || splitSide === 'right' || splitSide === 'up' || splitSide === 'down'
       ? { splitSide }
-      : {})
+      : {}),
+    ...(opening === true ? { opening } : {})
   }
 }
 
@@ -43,7 +44,8 @@ export function createTabSpotQuestions(): {
   ask: (
     target: AppWindowEntry,
     point: { readonly x: number; readonly y: number },
-    tab: WindowDropTab
+    tab: WindowDropTab,
+    dropping?: true
   ) => Promise<TabWorkspaceSpot | null>
   clear: (target: AppWindowEntry) => void
   dispose: () => void
@@ -72,7 +74,7 @@ export function createTabSpotQuestions(): {
   ipcMain.on(OWNERSHIP_TAB_SPOT_ANSWER_CHANNEL, onAnswer)
 
   return {
-    ask: (target, point, tab) => {
+    ask: (target, point, tab, dropping) => {
       if (target.window.isDestroyed()) {
         return Promise.resolve(null)
       }
@@ -92,7 +94,8 @@ export function createTabSpotQuestions(): {
         seq,
         x: (point.x - content.x) / zoom,
         y: (point.y - content.y) / zoom,
-        from: { hostId: tab.hostId, workspaceKey: tab.workspaceKey }
+        from: { hostId: tab.hostId, workspaceKey: tab.workspaceKey },
+        ...(dropping ? { dropping } : {})
       })
       if (!asked) {
         settle(null)

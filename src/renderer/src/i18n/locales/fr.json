@@ -38009,8 +38009,6 @@
     "unsaved": "Enregistrez ce fichier avant de le déplacer vers une autre fenêtre.",
     "alreadyOpen": "Ce fichier est déjà ouvert dans cet espace de travail.",
     "failed": "Impossible de déplacer l’onglet vers cet espace de travail.",
-    "otherHost": "Les onglets ne peuvent être déplacés qu’entre des espaces de travail du même hôte.",
-    "moved": "{{tab}} déplacé",
-    "show": "Afficher"
+    "otherHost": "Les onglets ne peuvent être déplacés qu’entre des espaces de travail du même hôte."
   }
 }

@@ -6,7 +6,6 @@ import type {
   LayoutRefusalCode
 } from '#shared/workspace-layout/workspace-layout-command-types'
 import { paneKeyOf, type LayoutTab } from '#shared/workspace-layout/workspace-layout-model'
-import type { MovedTabPane } from '../../persistence/terminal-topology/command-application/layout-command-commit'
 import { isPaneSettling, rehomeMovedPanes } from '../terminal/identity/moved-tab-rehome'
 import type {
   LayoutCommandRunOptions,
@@ -54,8 +53,8 @@ export class TabWorkspaceMoves {
         return { ok: false, code: moved === 'busy' ? 'tab_busy' : 'other_partition' }
       }
     }
-    let panes: readonly MovedTabPane[] = []
     let refused: LayoutRefusalCode | null = null
+    // A write can fail and still keep the new layout, so only its own undo says it went back.
     let landed = false
     try {
       const reply = await write(this.placed(command, tab), {
@@ -66,20 +65,20 @@ export class TabWorkspaceMoves {
           return !refused && (run?.admit?.(partitions) ?? true)
         },
         onTabMoved: (moved) => {
-          panes = moved
+          landed = true
           rehomeMovedPanes(this.owners(), moved, to)
+          return () => {
+            landed = false
+            rehomeMovedPanes(this.owners(), moved, from)
+          }
         }
       })
-      landed = reply.ok
       return refused ? { ok: false, code: refused } : reply
     } finally {
-      if (!landed) {
-        rehomeMovedPanes(this.owners(), panes, from)
-        if (chat) {
-          await this.moveChat(chat, to, from).catch((error: unknown) =>
-            console.warn('[layout] a chat that did not move kept its new workspace:', error)
-          )
-        }
+      if (!landed && chat) {
+        await this.moveChat(chat, to, from).catch((error: unknown) =>
+          console.warn('[layout] a chat that did not move kept its new workspace:', error)
+        )
       }
     }
   }

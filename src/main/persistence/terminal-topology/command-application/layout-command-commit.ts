@@ -50,7 +50,8 @@ export type LayoutCommandRun = {
     workspace: WorkspaceLayout | undefined
   ) => boolean | void
   /** Inside the write too: the terminals a tab took to another workspace, before any window draws it there. */
-  onTabMoved?: (panes: readonly MovedTabPane[]) => void
+  /** Returns what undoes it, run only when the layout itself is put back. */
+  onTabMoved?: (panes: readonly MovedTabPane[]) => () => void
 }
 
 export type MovedTabPane = { paneKey: string; ptyId: string | null }
@@ -191,12 +192,13 @@ export function commitLayoutCommand(
       ),
       context
     )
-    run.onTabMoved?.(panes)
+    const undoTabMoved = run.onTabMoved?.(panes)
     return {
       ...committed,
       rollback: () => {
         restores.forEach((restore) => restore())
         committed.rollback?.()
+        undoTabMoved?.()
       }
     }
   }

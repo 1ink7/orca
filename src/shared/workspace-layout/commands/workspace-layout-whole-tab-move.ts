@@ -82,6 +82,8 @@ export function moveWholeTab(
   if (command.splitSide && group?.id !== command.groupId) {
     return refuse('group_not_found')
   }
+  // An empty group has nothing to split from: the tab fills it.
+  const splitSide = group?.tabOrder.length ? command.splitSide : undefined
   let moved = tab
   if (tab.kind === 'terminal') {
     const leafIds = leafIdsOf(tab)
@@ -126,7 +128,7 @@ export function moveWholeTab(
   )
   const next = withWorkspace(withWorkspace(model, fromKey, source), toKey, target)
   const landedIn = target.groups.find((entry) => entry.tabOrder.includes(tab.id))!.id
-  if (!command.splitSide) {
+  if (!splitSide) {
     return applied(next, { tabId: tab.id, groupId: landedIn })
   }
   const split = splitGroup(
@@ -136,7 +138,7 @@ export function moveWholeTab(
       workspace: toKey,
       tabId: tab.id,
       besideGroupId: landedIn,
-      direction: command.splitSide
+      direction: splitSide
     },
     unshared
   )

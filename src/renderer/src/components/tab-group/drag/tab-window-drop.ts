@@ -74,19 +74,19 @@ export function dropOnOtherWindow(
   let spot: TabWorkspaceSpot | null = null
   return dropOutsideWindow(
     event,
-    (target, point) => {
+    (target, point, deadline) => {
       const tab = describe()
       if (!tab) {
         return
       }
       const workspace = { hostId: tab.hostId, workspaceKey: tab.workspaceKey }
       const plan = planTabDrop(getWindowOwnershipSnapshot(), tab, currentWindowKey(), target)
-      if (!spot && plan === 'nothing') {
+      if (spot?.opening || (!spot && plan === 'nothing')) {
         return
       }
       const landing = spot
       return takeTab().then((tabId) => {
-        if (!tabId) {
+        if (!tabId || deadline.aborted) {
           return false
         }
         if (landing) {
