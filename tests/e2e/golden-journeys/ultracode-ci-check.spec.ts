@@ -146,6 +146,29 @@ test('ultracode in the real app', async ({}, testInfo) => {
     })
     console.log(`   card ${when}`, JSON.stringify(seen))
   }
+  const cardOnRow = async (when: string) => {
+    let off: number | null = null
+    await expect
+      .poll(
+        async () => {
+          off = await page.evaluate(() => {
+            const top = (el: Element | null | undefined) => el?.getBoundingClientRect().top
+            const cardEl = document.querySelector('[data-agent-model-setup-card]')
+            const lit = document.querySelector('[role=menu] [cmdk-item][aria-selected=true]')
+            const a = top(cardEl)
+            const b = top(lit)
+            return a === undefined || b === undefined || getComputedStyle(cardEl!).opacity !== '1'
+              ? null
+              : Math.round(a - b)
+          })
+          return off
+        },
+        { timeout: 4000 }
+      )
+      .toBe(-6)
+      .catch(() => {})
+    check(`card on its row, ${when}`, off, -6)
+  }
   const closeCard = async () => {
     await page.keyboard.press('Escape')
     await wait(500)
@@ -161,8 +184,17 @@ test('ultracode in the real app', async ({}, testInfo) => {
   const chat = () => page.locator('[data-native-chat-root="true"]:visible').last()
   const ran = async (count: number): Promise<string> => {
     const replies = chat().getByText(/^RAN model=/)
-    await expect.poll(() => replies.count(), { timeout: 60_000 }).toBeGreaterThanOrEqual(count)
-    return (await replies.nth(count - 1).innerText()).replace(/^RAN model=\S+ /, '')
+    let text = ''
+    await expect
+      .poll(
+        async () => {
+          text = (await replies.count()) >= count ? await replies.nth(count - 1).innerText() : ''
+          return /ultracode=(true|false)$/.test(text.trim())
+        },
+        { timeout: 60_000 }
+      )
+      .toBe(true)
+    return text.trim().replace(/^RAN model=\S+ /, '')
   }
   const send = async (text: string) => {
     await chat().getByRole('textbox').last().click()
@@ -182,20 +214,12 @@ test('ultracode in the real app', async ({}, testInfo) => {
   const inChat = async () => {
     await chatPill().click()
     await wait(900)
-    const radio = page.locator('[role=radio][aria-checked=true]')
-    const slide = page.locator('[role=dialog] [role=slider]')
-    const level = (await radio.count())
-      ? (await radio.last().innerText()).trim()
-      : (await slide.count())
-        ? await slide.last().getAttribute('aria-valuetext')
-        : null
+    const level = await page.locator('[role=slider]').last().getAttribute('aria-valuetext')
     return { level, ultracode: await on() }
   }
-  const pickLevel = async (name: string) => {
-    const radio = page.getByRole('radio', { name, exact: true })
-    if (await radio.count()) {
-      await radio.last().click()
-    }
+  const pickLevel = async (key: string) => {
+    await page.locator('[role=slider]').last().focus()
+    await page.keyboard.press(key)
     await wait(900)
   }
   const closeChatMenu = async () => {
@@ -227,11 +251,12 @@ test('ultracode in the real app', async ({}, testInfo) => {
     await part('start page: every level keeps, on and off', async () => {
       await openStart()
       await openCard()
-      if (!(await row(/^Opus/).getAttribute('data-current'))) {
+      if ((await row(/^Opus/).getAttribute('data-current')) !== 'true') {
         await row(/^Opus/).click()
         await wait(500)
       }
       await cardPlace('just open')
+      await cardOnRow('just open')
       await shot('start-card')
       await row(/^Sonnet/).hover()
       await wait(700)
@@ -323,7 +348,7 @@ test('ultracode in the real app', async ({}, testInfo) => {
       await wait(1200)
       await closeChatMenu()
       await inChat()
-      await pickLevel('Max')
+      await pickLevel('End')
       await closeChatMenu()
       const now = await inChat()
       check('max with it on', now, { level: 'Max', ultracode: 'true' })
@@ -357,7 +382,7 @@ test('ultracode in the real app', async ({}, testInfo) => {
     await part('no level chosen: on, then off', async () => {
       await openStart()
       await openCard()
-      if (!(await row(/^Sonnet/).getAttribute('data-current'))) {
+      if ((await row(/^Sonnet/).getAttribute('data-current')) !== 'true') {
         await row(/^Sonnet/).click()
         await wait(600)
       }
@@ -388,6 +413,7 @@ test('ultracode in the real app', async ({}, testInfo) => {
       const shown = await cardState()
       console.log('  ', JSON.stringify(shown))
       await cardPlace('old settings')
+      await cardOnRow('old settings')
       await shot('legacy-card')
       check('shows Extra high with it on', [shown.level, shown.ultracode], ['Extra high', 'true'])
       await closeCard()
@@ -438,7 +464,7 @@ test('ultracode in the real app', async ({}, testInfo) => {
       await wait(5000)
       await openStart()
       await openCard()
-      if (!(await row(/^Opus/).getAttribute('data-current'))) {
+      if ((await row(/^Opus/).getAttribute('data-current')) !== 'true') {
         await row(/^Opus/).click()
         await wait(500)
       }
