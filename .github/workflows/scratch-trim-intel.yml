@@ -7,7 +7,11 @@ permissions:
   contents: read
 jobs:
   copies:
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v6
@@ -19,6 +23,6 @@ jobs:
       - name: Compare
         shell: bash
         run: |
-          git fetch --depth=1 origin 2017aa53d8e16f2bb0d232d0fec29d2e5f40974d 8c3c95e0c25b82c4bed2ff11be5d10dd2a3ea084
+          git fetch --depth=1 origin e931d284814a75741b1b1967e9026dbd41071251 612d85073c8d2356c6f8e15711c85d69b453196f 98d8af23d76619b26135f338bc75a7f3b5ad39be
           pnpm run build:packages
           bash config/scripts/trim-review/intel.sh

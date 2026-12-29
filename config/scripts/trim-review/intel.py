@@ -18,6 +18,11 @@ for s in SPECS:
             f = os.path.join(OUT, f'{name}{signed}-{i}'); 
             with open(src, 'rb') as a, open(f, 'wb') as b: shutil.copyfileobj(a, b, 1 << 20)
             os.chmod(f, 0o755)
+            if name.startswith('orcad'):
+                d = f + '.d'
+                shutil.copytree(os.path.dirname(src), d)
+                os.replace(f, os.path.join(d, 'orcad'))
+                f = os.path.join(d, 'orcad')
             if signed: subprocess.run(['codesign', '-f', '-s', '-', f], check=True, capture_output=True)
             fs.append(f)
         groups[name + signed] = fs

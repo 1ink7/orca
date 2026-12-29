@@ -42,3 +42,10 @@ interleaved rounds. Per variant it takes the median of each copy, then the media
 
 The same check with the same rule also runs on macos-15 (arm64), because round 2 there showed `pr` about
 1 ms slower on most commands within wide noise. It adds builds without a startup order, to name the cause.
+
+# Final heads (committed before the run)
+
+`base` is main e931d284814a75741b1b1967e9026dbd41071251, `pr` is the pushed #89158 head 612d85073c8d2356c6f8e15711c85d69b453196f, `fix` is the pushed
+#89457 head 98d8af23d76619b26135f338bc75a7f3b5ad39be. Linux and Windows run ci.sh and bench.py under the round 2 limits. Both Mac
+chips run intel.sh under the many-copy rule, with orcad added. macOS now keeps main's trim settings, so the
+expected Mac result is NOT SLOWER; anything else is reported as it is.
