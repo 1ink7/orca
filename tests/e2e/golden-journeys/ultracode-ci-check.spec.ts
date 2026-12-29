@@ -120,6 +120,32 @@ test('ultracode in the real app', async ({}, testInfo) => {
       await wait(500)
     }
   }
+  const cardPlace = async (when: string) => {
+    const seen = await page.evaluate(async () => {
+      const box = (el: Element | null | undefined) => {
+        const r = el?.getBoundingClientRect()
+        return r ? [r.left, r.top, r.width, r.height].map(Math.round).join(',') : null
+      }
+      const frames = await new Promise<string>((resolve) => {
+        const began = performance.now()
+        requestAnimationFrame(() => resolve(`${Math.round(performance.now() - began)}ms`))
+        setTimeout(() => resolve('none in 1s'), 1000)
+      })
+      const el = document.querySelector<HTMLElement>('[data-agent-model-setup-card]')
+      const wrap = el?.closest<HTMLElement>('[data-radix-popper-content-wrapper]')
+      return {
+        visibility: document.visibilityState,
+        nextFrame: frames,
+        view: `${innerWidth}x${innerHeight}`,
+        menu: box(document.querySelector('[role=menu]')),
+        card: box(el),
+        cardTransform: el?.style.transform,
+        opacity: el ? getComputedStyle(el).opacity : null,
+        wrapper: wrap?.style.transform
+      }
+    })
+    console.log(`   card ${when}`, JSON.stringify(seen))
+  }
   const closeCard = async () => {
     await page.keyboard.press('Escape')
     await wait(500)
@@ -205,7 +231,14 @@ test('ultracode in the real app', async ({}, testInfo) => {
         await row(/^Opus/).click()
         await wait(500)
       }
+      await cardPlace('just open')
       await shot('start-card')
+      await row(/^Sonnet/).hover()
+      await wait(700)
+      await cardPlace('after hovering Sonnet')
+      await shot('start-card-hover')
+      await row(/^Opus/).hover()
+      await wait(700)
       console.log('   untouched', JSON.stringify(await cardState()))
       for (let i = 0; i < 6; i += 1) {
         await setLevel(i)
@@ -354,6 +387,7 @@ test('ultracode in the real app', async ({}, testInfo) => {
       await openCard()
       const shown = await cardState()
       console.log('  ', JSON.stringify(shown))
+      await cardPlace('old settings')
       await shot('legacy-card')
       check('shows Extra high with it on', [shown.level, shown.ultracode], ['Extra high', 'true'])
       await closeCard()

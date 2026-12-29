@@ -63,6 +63,9 @@ function apply(settings) {
   note({ sent: settings, now: { ...state } })
 }
 function answer(request) {
+  if (request.subtype === 'list_models') {
+    return { models }
+  }
   if (request.subtype === 'initialize') {
     return {
       commands: [],
