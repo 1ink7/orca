@@ -114,6 +114,7 @@ test('ultracode in the real app', async ({}, testInfo) => {
     await trigger().click({ force: true })
     await expect(row(/Opus/)).toBeVisible({ timeout: 30_000 })
     await wait(800)
+    console.log('   menu open:', await menu().count(), 'card:', await card().count())
     const terminal = card().getByRole('switch', { name: 'Open in terminal' })
     if ((await terminal.count()) && (await terminal.getAttribute('aria-checked')) === 'true') {
       await terminal.click()
@@ -151,6 +152,8 @@ test('ultracode in the real app', async ({}, testInfo) => {
     await expect
       .poll(
         async () => {
+          // This machine paints rarely, and a slide only advances with a paint.
+          await page.screenshot()
           off = await page.evaluate(() => {
             const top = (el: Element | null | undefined) => el?.getBoundingClientRect().top
             const cardEl = document.querySelector('[data-agent-model-setup-card]')
@@ -163,7 +166,7 @@ test('ultracode in the real app', async ({}, testInfo) => {
           })
           return off
         },
-        { timeout: 4000 }
+        { timeout: 15_000 }
       )
       .toBe(-6)
       .catch(() => {})
